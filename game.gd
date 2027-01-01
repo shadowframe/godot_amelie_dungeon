@@ -169,6 +169,11 @@ func move(n,v):
 		for x in [-0.27,0.27]:
 			for z in [-0.27,0.27]:
 				if not free_at(p+Vector3(x,0,z)): ok=false
+		if n==hero:
+			for e in enemies:
+				var pos: Vector3=e.body.position
+				if p.distance_to(pos)<0.80 and p.distance_to(pos)<n.position.distance_to(pos):
+					ok=false
 		if ok: n.position=p
 
 func clear_path(a,b):

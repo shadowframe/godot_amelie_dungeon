@@ -65,7 +65,7 @@ func _draw():
 				draw_texture_rect(ICONS[i],Rect2(p-Vector2(111,30),Vector2(57,57)),false)
 				label(["Schwert","Speer" if game.unlocked else "Gesperrt"][i],p+Vector2(21,-12),18,GOLD if i==int(game.spear) else WHITE)
 				label(["1,5 m  ·  1/1/2 LP","2,4 m  ·  2 LP"][i],p+Vector2(21,13),15)
-			label(stats(),c-Vector2(0,24),16,MINT)
+			label(stats()+(" · Schlüssel" if game.key else ""),c-Vector2(0,24),16,MINT)
 		elif game.mode=="help":
 			var lines=["Laufen     WASD / Pfeile / linker Stick / D-Pad","Angriff     Klick / Leertaste / A","Waffe     Q / X      •      Trank     E / Y","Inventar     I / B      •      Pause     Esc / Start","Touch     Links ziehen, rechts tippen","Dreimal tippen für die Schwertkombo","Enter / A zum Schließen"]
 			for i in lines.size(): label(lines[i],c+Vector2(0,-89+37*i),17,MINT if i==6 else WHITE)
@@ -88,7 +88,7 @@ func _draw():
 		draw_circle(h+Vector2(-4,-3),6,color)
 		draw_circle(h+Vector2(4,-3),6,color)
 		draw_colored_polygon(PackedVector2Array([h+Vector2(-10,-2),h+Vector2(10,-2),h+Vector2(0,10)]),color)
-	label(stats(),Vector2(261,43),15)
+	label(stats(),Vector2(261,43),14)
 	for i in 2:
 		var r=Rect2(size.x-198+i*93,16,86,52)
 		panel(r)
@@ -108,7 +108,7 @@ func _draw():
 			else: label("Waffe" if id=="swap" else "Trank",q,16)
 
 func stats():
-	return "%s · %d Gold · %d Trank%s" % ["Speer" if game.spear else "Schwert",game.coins,game.drinks," · K" if game.key else ""]
+	return "%s · %d Gold · %d %s" % ["Speer" if game.spear else "Schwert",game.coins,game.drinks,"Trank" if game.drinks==1 else "Tränke"]
 
 func choose():
 	if game.mode in ["won","lost"]:
@@ -140,7 +140,7 @@ func pointer(p,id):
 		return
 	if touch:
 		for key in controls():
-			if p.distance_to(controls()[key])<65 if key=="hit" else p.distance_to(controls()[key])<45:
+			if p.distance_to(controls()[key]) < (65 if key=="hit" else 45):
 				game.action(key)
 				return
 		if p.x<size.x/2 and finger==-1:

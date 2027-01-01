@@ -44,3 +44,7 @@ Jeder Tastendruck löst einen Angriff aus. Für die Schwertkombo im Takt der Hie
 ## Assets
 
 Kenney Mini Characters und Mini Dungeon (CC0). Die verwendeten GLB-Modelle und ihre unterschiedlichen Farbtabellen liegen getrennt unter `assets/characters` und `assets/dungeon`. Lizenztexte und Waffenvorschauen liegen in `assets/`. Die vollständigen Quellpakete werden zum Spielen und Exportieren nicht benötigt.
+
+## Automatischer Spieltest
+
+Nach dem ersten Import mit `godot --headless -s tests/run.gd` ausführen. Der Test startet über ein simuliertes Gamepad-Ereignis, bewegt die Figur durch die Räume, besiegt die Orks mit beiden Waffen und prüft das Rundenende. Er läuft auch vor dem Webexport in GitHub Actions. Ein Hardwaretest des Controllers bleibt separat erforderlich.
