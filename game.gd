@@ -34,6 +34,7 @@ const JUMP_DURATION := 0.72
 var air_time := 0.0
 var jump_attack := false
 var impact_time := 0.0
+var sword_cut = preload("res://sword_swing.gd").new()
 var attack_pose = preload("res://attack_pose.gd").new()
 var trail
 var blade
@@ -131,6 +132,7 @@ func _ready():
 	hero=actor("character-female-b",Vector3(0,0,1))
 	hero.rotation.y=PI
 	blade=weapon(hero,"weapon-sword")
+	sword_cut.setup(hero)
 	shaft=weapon(hero,"weapon-spear")
 	shaft.visible=false
 	attack_pose.resting_spear=shaft
@@ -166,7 +168,14 @@ func _ready():
 		warm_combat_effects()
 
 func warm_combat_effects():
-	# Submit both combat materials behind the floor during the title screen.
+	# Submit combat materials behind the floor during the title screen.
+	sword_cut.begin(1)
+	sword_cut.ribbon.position.y=-2.0
+	sword_cut.draw_ribbon(0.20)
+	RenderingServer.frame_post_draw.connect(func():
+		sword_cut.mesh.clear_surfaces()
+		sword_cut.ribbon.position.y=0.0
+	, CONNECT_ONE_SHOT)
 	var sample := MeshInstance3D.new()
 	sample.mesh = trail.mesh
 	sample.material_override = trail.material_override
@@ -307,16 +316,20 @@ func action(id):
 			face(hero,aim)
 			if not jump_attack:
 				if spear: hero.get_meta("anim").play("holding-right",0.08)
-				else: swing(hero,duration)
+				else:
+					sword_cut.begin(combo)
+					attack_pose.weapon=blade
+					attack_pose.swing=sword_cut
+					hero.get_meta("anim").play("holding-right",0.07)
 
 func combat(dt):
 	var t=duration-attack_time
-	var u=t/duration
+	var cutting=not jump_attack and not spear
 	var live=t>=impact_time and t<=impact_time+0.09
-	if not jump_attack and not spear:
-		live=t>=0.20 and t<=0.36 if combo==3 else t>=0.12 and t<=0.22
+	if cutting:
+		live=t>=sword_cut.start and t-dt<=sword_cut.finish
 	var height: float=hero.get_child(0).position.y
-	trail.visible=live
+	trail.visible=live and not cutting
 	trail.position.y=0.45+height
 	trail.scale.x=0.09 if spear else 1.0
 	trail.scale.z=1.6 if spear else 1.0
@@ -324,18 +337,21 @@ func combat(dt):
 	if spear or jump_attack:
 		attack_pose.pose(w,spear,jump_attack,t,impact_time,duration,height)
 	else:
-		var arc=lerpf(-1.3,1.3,smoothstep(0.13,0.76,u))
-		if combo==2: arc=-arc
-		if combo==3: arc*=1.35
-		var reach=sin(u*PI)
-		var dir=Vector3.BACK.rotated(Vector3.UP,arc)
-		w.global_transform=Transform3D(hero.basis*Basis(Vector3.UP,arc)*Basis(Vector3.RIGHT,1.52),hero.position+Vector3.UP*0.55+hero.basis*dir*(0.38+reach*0.15)).scaled_local(Vector3.ONE*3.25)
+		sword_cut.update(t,duration)
 	if live:
-		if combo==3: move(hero,hero.basis.z*dt*1.8)
+		if combo==3:
+			var step = minf(t,sword_cut.finish)-maxf(t-dt,sword_cut.start)
+			move(hero,hero.basis.z*step*0.27/(sword_cut.finish-sword_cut.start))
 		for e in enemies.duplicate():
 			var v=e.body.position-hero.position
 			var local=hero.basis.inverse()*v
-			var hit=local.z>=0 and local.z<=2.4 and absf(local.x)<0.31 if spear else v.length()<=1.5 and local.z>=v.length()*cos(deg_to_rad(80 if combo==3 else 55))
+			var hit: bool
+			if cutting:
+				hit=sword_cut.connects(local,t,dt)
+			elif spear:
+				hit=local.z>=0 and local.z<=2.4 and absf(local.x)<0.31
+			else:
+				hit=v.length()<=1.5 and local.z>=v.length()*cos(deg_to_rad(55))
 			if hit and not struck.has(e.body) and clear_path(hero.position,e.body.position):
 				struck.append(e.body)
 				e.hp-=2 if jump_attack or spear or combo==3 else 1
@@ -348,6 +364,8 @@ func combat(dt):
 	attack_time-=dt
 	if attack_time<=0:
 		attack_pose.weight=0.0
+		attack_pose.swing=null
+		sword_cut.mesh.clear_surfaces()
 		w.transform=Transform3D(Basis(Vector3.RIGHT,1.1).scaled(Vector3.ONE*1.45),Vector3(-0.2,0,0))
 		trail.hide()
 		grace=0.0 if jump_attack else 0.6

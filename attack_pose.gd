@@ -1,6 +1,7 @@
 extends SkeletonModifier3D
 
 # Layer the weapon arm over the imported jump, fall and ready poses.
+var swing
 var resting_spear: Node3D
 var weapon: Node3D
 var thrust := false
@@ -23,6 +24,17 @@ func pose(item: Node3D, is_spear: bool, airborne: bool, t: float, impact: float,
 func _process_modification():
 	var rig := get_skeleton()
 	var arm := rig.find_bone("arm-right")
+	if swing != null:
+		var torso_id := rig.find_bone("torso")
+		var turn := Quaternion(Vector3.UP, swing.yaw)
+		rig.set_bone_pose_rotation(torso_id, rig.get_bone_pose_rotation(torso_id).slerp(turn, swing.weight))
+		var body_basis := rig.get_bone_global_pose(torso_id).basis
+		var rotate := Quaternion(Vector3.LEFT, (body_basis.inverse() * swing.arm_dir).normalized())
+		rig.set_bone_pose_rotation(arm, rig.get_bone_pose_rotation(arm).slerp(rotate, swing.weight))
+		# The hand lies along local -X. Turn the blade's +Y onto that axis.
+		var edge := Quaternion(Vector3.BACK, PI/2)
+		weapon.quaternion = Quaternion(Vector3.RIGHT,1.1).slerp(edge,swing.weight)
+		return
 	if weight <= 0.0:
 		if resting_spear.visible:
 			var palm := rig.get_bone_global_pose(arm)
