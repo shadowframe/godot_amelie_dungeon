@@ -34,6 +34,22 @@ func run():
 	button.button_index=JOY_BUTTON_A
 	button.pressed=true
 	game.hud._input(button)
+	button.button_index=JOY_BUTTON_START
+	game.hud._input(button)
+	if not check(game.mode=="bag","Start opens inventory"): return
+	game.hud.selected=3
+	button.button_index=JOY_BUTTON_A
+	game.hud._input(button)
+	if not check(game.mode=="pause","Inventory to main menu"): return
+	button.button_index=JOY_BUTTON_B
+	game.hud._input(button)
+	game.hud._input(button)
+	game.hud._input(button)
+	travel(Vector2.ZERO,18)
+	if not check(game.mode=="" and game.hero.get_child(0).position.y>0.8,"B jumps"): return
+	travel(Vector2.ZERO,30)
+	if not check(game.hero.get_child(0).position.y==0,"Landing"): return
+	button.button_index=JOY_BUTTON_X
 	travel(Vector2.UP,125)
 	if not check(game.coins==2,"Gamepad start and corridor"): return
 	for i in 3:

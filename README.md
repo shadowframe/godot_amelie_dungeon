@@ -26,14 +26,16 @@ Gehe nach Norden und öffne die Truhe rechts in der Waffenkammer durch Annähern
 | Aktion | Tastatur / Maus | Gamepad (Xbox-Layout) | Touch |
 | --- | --- | --- | --- |
 | Bewegung | WASD / Pfeile | Linker Stick / Steuerkreuz | Links ziehen |
-| Angriff | Linksklick / Leertaste | A | Waffensymbol |
-| Waffenwechsel | Q | X | Waffe |
+| Rennen | Shift halten | A halten | Stick ganz ziehen |
+| Springen | J | B | Sprung |
+| Angriff | Linksklick / Leertaste | X | Waffensymbol |
+| Waffenwechsel | Q | RB | Waffe |
 | Heilen | E | Y | Trank |
-| Inventar | I | B | Inventar |
-| Pause | Esc | Start | Menü |
+| Inventar und Pause | I / Esc | Start | Inventar |
+| Hauptmenü | Im Inventar „Hauptmenü“ wählen | Im Inventar „Hauptmenü“ wählen | Im Inventar „Hauptmenü“ antippen |
 | Menü bedienen | W/S oder Pfeile, Enter | Steuerkreuz, A | Antippen |
 
-Im Start- und Pausenmenü lässt sich die Touch-Steuerung separat ein- und ausschalten. Die Einstellung wird lokal gespeichert. Im Querformat spielen. Bei Gamepads im Browser zuerst ins Spiel klicken und eine Controller-Taste drücken. Der Browser muss das Gerät als Gamepad erkennen.
+Mit B oder Esc gehst du im Menü zurück. Die Runde bleibt beim Wechsel vom Inventar ins Hauptmenü erhalten. Im Start- und Hauptmenü lässt sich die Touch-Steuerung separat ein- und ausschalten. Die Einstellung wird lokal gespeichert. Im Querformat spielen. Bei Gamepads im Browser zuerst ins Spiel klicken und eine Controller-Taste drücken. Der Browser muss das Gerät als Gamepad erkennen.
 
 Jeder Tastendruck löst einen Angriff aus. Für die Schwertkombo im Takt der Hiebe dreimal drücken. Der Speer trifft mehrere Gegner hintereinander. Rote Flächen kündigen Orkangriffe an. Ein Trank heilt zwei Herzen. Das Inventar pausiert die Runde.
 

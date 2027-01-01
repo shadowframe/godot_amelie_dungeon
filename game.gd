@@ -30,6 +30,8 @@ var notice := ""
 var timeout := 0.0
 var mode := "start"
 var stick := Vector2.ZERO
+const JUMP_DURATION := 0.72
+var air_time := 0.0
 var trail
 var blade
 var shaft
@@ -258,6 +260,10 @@ func swing(n,seconds):
 func action(id):
 	if mode!="": return
 	match id:
+		"jump":
+			if air_time>0 or attack_time>0: return
+			air_time=JUMP_DURATION
+			hero.get_meta("anim").play("jump",0.06)
 		"swap":
 			if not unlocked: tell("Finde die Truhe in der Waffenkammer")
 			elif attack_time<=0:
@@ -273,6 +279,7 @@ func action(id):
 				hud.queue_redraw()
 			else: tell("Keine Tränke" if drinks==0 else "Herzen voll")
 		"hit":
+			if air_time>0: return
 			if attack_time>0:
 				if attack_time<=0.15: queued=true
 				return
@@ -348,7 +355,7 @@ func enemy_tick(e,dt):
 			e.zone.hide()
 			swing(n,0.35)
 			e.cool=1.1
-			if dist<=1.55 and n.basis.z.dot(v.normalized())>0.57 and immunity<=0 and clear_path(n.position,hero.position):
+			if dist<=1.55 and n.basis.z.dot(v.normalized())>0.57 and immunity<=0 and hero.get_child(0).position.y<0.45 and clear_path(n.position,hero.position):
 				hearts-=1
 				hud.queue_redraw()
 				immunity=0.8
@@ -413,20 +420,29 @@ func _physics_process(dt):
 		immunity-=dt
 		if immunity<0.66 and immunity+dt>=0.66: flash(hero,false)
 	var input=stick
+	var running=Input.is_key_pressed(KEY_SHIFT) or (hud.finger!=-1 and stick.length()>0.95)
+	if air_time>0:
+		air_time=maxf(0.0,air_time-dt)
+		var phase=1.0-air_time/JUMP_DURATION
+		# Keep the collision footprint and camera grounded throughout the jump.
+		hero.get_child(0).position.y=4.0*phase*(1.0-phase)
+		if phase>=0.5 and hero.get_meta("anim").current_animation=="jump":
+			hero.get_meta("anim").play("fall",0.08)
 	for pad in Input.get_connected_joypads():
+		running=running or Input.is_joy_button_pressed(pad,JOY_BUTTON_A)
 		var axis=Vector2(Input.get_joy_axis(pad,JOY_AXIS_LEFT_X),Input.get_joy_axis(pad,JOY_AXIS_LEFT_Y))
 		if axis.length()>0.2: input+=axis.normalized()*(axis.length()-0.2)/0.8
 		input+=Vector2(int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_RIGHT))-int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_LEFT)),int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_DOWN))-int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_UP)))
 	input+=Vector2(int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var v=screen_movement(input)
 	var previous_position=hero.position
-	move(hero,v*dt*(1.55 if attack_time>0 else 3.8))
+	move(hero,v*dt*(1.55 if attack_time>0 else (5.7 if running else 3.8)))
 	if attack_time>0: combat(dt)
 	else:
 		if v.length()>0.01: face(hero,v)
-		var clip="sprint" if v.length()>0.8 else ("walk" if v.length()>0.01 else "idle")
+		var clip=("sprint" if running else "walk") if v.length()>0.01 else "idle"
 		var anim=hero.get_meta("anim")
-		if anim.current_animation!=clip: anim.play(clip,0.1)
+		if air_time<=0 and anim.current_animation!=clip: anim.play(clip,0.1)
 	for e in enemies: enemy_tick(e,dt)
 	if mode=="": collect(dt)
 	follow_camera(dt, (hero.position-previous_position)/dt)

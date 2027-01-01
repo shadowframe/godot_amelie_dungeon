@@ -73,7 +73,7 @@ func label(s,p,sz=18,c=WHITE):
 func entries():
 	match game.mode:
 		"won","lost": return ["Noch einmal"]
-		"bag": return ["Weiter","Waffe wechseln","Heiltrank trinken"]
+		"bag": return ["Weiter","Waffe wechseln","Heiltrank trinken","Hauptmenü"]
 	return ["Spielen" if game.mode=="start" else "Weiter","Touch-Steuerung    "+("AN" if touch else "AUS"),"FPS-Anzeige    "+("AN" if show_fps else "AUS"),"Steuerung" if game.mode=="start" else "Inventar"]
 
 const STICK_TRAVEL = 65.0
@@ -83,16 +83,20 @@ func edge() -> float:
 	return clampf(24.0 + (size.x - 960.0) * 0.26, 24.0, 98.0)
 
 func item(i):
+	if game.mode=="bag":
+		if i in [1,2]:
+			return Rect2(size/2+Vector2(-304 if i==1 else 6,54),Vector2(298,66))
+		return Rect2(size/2+Vector2(-216,-20 if i==0 else 128),Vector2(432,66))
 	if game.mode in ["start","pause"]:
 		return Rect2(size/2+Vector2(-216,-94+i*74),Vector2(432,66))
 	return Rect2(size/2+Vector2(-216,-20+i*74),Vector2(432,66))
 
-func top_button(i):
-	return Rect2(size.x-edge()-278+i*144,16,134,78)
+func top_button():
+	return Rect2(size.x-edge()-176,16,176,78)
 
 func controls():
 	var base = size - Vector2(edge()+101,133)
-	return {"hit":base,"heal":base+Vector2(-163,30),"swap":base+Vector2(24,-164)}
+	return {"hit":base,"heal":base+Vector2(-163,30),"swap":base+Vector2(24,-164),"jump":base+Vector2(-128,-124)}
 
 func radius(id):
 	return 88 if id=="hit" else 61
@@ -103,7 +107,7 @@ func _draw():
 	if game.mode!="":
 		draw_rect(Rect2(Vector2.ZERO,size),Color(0.03,0.02,0.09,0.44))
 		panel(Rect2(c-Vector2(337,247),Vector2(674,494)),INK,24)
-		var title={"start":"Amélie","pause":"Pause","bag":"Inventar","won":"Tor durchschritten!","lost":"Gefallen","help":"Steuerung"}[game.mode]
+		var title={"start":"Amélie","pause":"Hauptmenü","bag":"Inventar","won":"Tor durchschritten!","lost":"Gefallen","help":"Steuerung"}[game.mode]
 		label(title,c-Vector2(0,198),46,GOLD)
 		if game.mode=="bag":
 			for i in 2:
@@ -114,7 +118,7 @@ func _draw():
 				label(["1,5 m  ·  1/1/2 LP","2,4 m  ·  2 LP"][i],p+Vector2(35,16),20)
 			label(stats()+(" · Schlüssel" if game.key else ""),c-Vector2(0,46),21,MINT)
 		elif game.mode=="help":
-			var lines=["Laufen     WASD / Pfeile / linker Stick / D-Pad","Angriff     Klick / Leertaste / A","Waffe     Q / X      •      Trank     E / Y","Inventar     I / B      •      Pause     Esc / Start","Touch     Links ziehen, rechts tippen","Dreimal tippen für die Schwertkombo","Zum Schließen tippen oder Enter / A drücken"]
+			var lines=["Bewegen     WASD / Pfeile / linker Stick / D-Pad","Rennen     Shift / A halten / Touch-Stick ganz ziehen","Angriff     Klick / Leertaste / X     •     Sprung     J / B","Waffe     Q / RB      •      Trank     E / Y","Inventar     I / Esc / Start     •     dort zum Hauptmenü","Dreimal tippen für die Schwertkombo","Zum Schließen tippen oder Enter / A drücken"]
 			for i in lines.size(): label(lines[i],c+Vector2(0,-129+53*i),22,MINT if i==6 else WHITE)
 			return
 		elif game.mode in ["won","lost"]:
@@ -136,10 +140,8 @@ func _draw():
 		draw_circle(h+Vector2(5,-4),7,color)
 		draw_colored_polygon(PackedVector2Array([h+Vector2(-12,-3),h+Vector2(12,-3),h+Vector2(0,12)]),color)
 	label(stats(),Vector2(edge()+277,55),18)
-	for i in 2:
-		var r=top_button(i)
-		panel(r)
-		label(["Inventar","Menü"][i],r.get_center(),23)
+	panel(top_button())
+	label("Inventar",top_button().get_center(),23)
 	var msg=game.notice if game.timeout>0 else ("Treppe rechts" if game.opened else ("Zum Tor nach Süden" if game.key else "Schlüssel im Norden"))
 	var center=Vector2(c.x-(54 if touch else 0),size.y-65)
 	var width=minf(480,size.x-2*edge()-580) if touch else 480.0
@@ -158,7 +160,7 @@ func _draw():
 			draw_circle(q,r,Color("241d33db"))
 			draw_arc(q,r-1,0,TAU,64,GOLD,3,true)
 			if id=="hit": draw_texture_rect(ICONS[int(game.spear)],Rect2(q-Vector2.ONE*70,Vector2.ONE*140),false)
-			else: label("Waffe" if id=="swap" else "Trank",q,23)
+			else: label({"swap":"Waffe","heal":"Trank","jump":"Sprung"}[id],q,23)
 
 func stats():
 	return "%s · %d Gold · %d %s" % ["Speer" if game.spear else "Schwert",game.coins,game.drinks,"Trank" if game.drinks==1 else "Tränke"]
@@ -168,6 +170,8 @@ func choose():
 		get_tree().reload_current_scene()
 	elif game.mode=="help": menu("start")
 	elif selected==0: menu("")
+	elif game.mode=="bag" and selected==3:
+		menu("pause")
 	elif game.mode=="bag":
 		var id="swap" if selected==1 else "heal"
 		menu("")
@@ -192,10 +196,9 @@ func pointer(p,id):
 					selected=i
 					choose()
 		return
-	for i in 2:
-		if top_button(i).has_point(p):
-			menu("bag" if i==0 else "pause")
-			return
+	if top_button().has_point(p):
+		menu("bag")
+		return
 	if touch:
 		for key in controls():
 			if p.distance_to(controls()[key]) < radius(key)+5:
@@ -226,19 +229,29 @@ func _input(e):
 	var k=0
 	if e is InputEventKey and e.pressed and not e.echo: k=e.keycode
 	elif e is InputEventJoypadButton and e.pressed:
-		k={JOY_BUTTON_A:KEY_SPACE,JOY_BUTTON_B:KEY_I,JOY_BUTTON_X:KEY_Q,JOY_BUTTON_Y:KEY_E,JOY_BUTTON_START:KEY_ESCAPE,JOY_BUTTON_DPAD_UP:KEY_UP,JOY_BUTTON_DPAD_DOWN:KEY_DOWN}.get(e.button_index,0)
+		if game.mode=="":
+			k={JOY_BUTTON_B:KEY_J, JOY_BUTTON_X:KEY_SPACE, JOY_BUTTON_RIGHT_SHOULDER:KEY_Q,
+				JOY_BUTTON_Y:KEY_E, JOY_BUTTON_START:KEY_ESCAPE}.get(e.button_index,0)
+		else:
+			k={JOY_BUTTON_A:KEY_ENTER, JOY_BUTTON_B:KEY_ESCAPE, JOY_BUTTON_START:KEY_ESCAPE,
+				JOY_BUTTON_DPAD_UP:KEY_UP, JOY_BUTTON_DPAD_DOWN:KEY_DOWN,
+				JOY_BUTTON_DPAD_LEFT:KEY_LEFT, JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT}.get(e.button_index,0)
 	if game.mode!="":
 		if k in [KEY_ENTER,KEY_SPACE]: choose()
+		elif game.mode=="bag" and k in [KEY_LEFT,KEY_RIGHT]:
+			selected=1 if k==KEY_LEFT else 2
+			queue_redraw()
 		elif k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
 			selected=posmod(selected+(1 if k in [KEY_DOWN,KEY_S] else -1),entries().size())
 			queue_redraw()
 		elif k in [KEY_I,KEY_ESCAPE]:
 			if game.mode=="help": menu("start")
-			elif game.mode in ["bag","pause"]: menu("")
+			elif game.mode=="pause": menu("bag")
+			elif game.mode=="bag": menu("")
 		return
 	match k:
-		KEY_ESCAPE: menu("pause")
-		KEY_I: menu("bag")
+		KEY_ESCAPE,KEY_I: menu("bag")
+		KEY_J: game.action("jump")
 		KEY_SPACE: game.action("hit")
 		KEY_Q: game.action("swap")
 		KEY_E: game.action("heal")
