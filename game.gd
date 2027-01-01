@@ -32,7 +32,8 @@ var blade
 var shaft
 
 func model(id, pos, factor=1.0, parent=self):
-	var n = load("res://assets/"+id+".glb").instantiate()
+	var pack="characters/" if id in ["character-female-b","weapon-sword","weapon-spear"] else "dungeon/"
+	var n = load("res://assets/"+pack+id+".glb").instantiate()
 	parent.add_child(n)
 	n.position = pos
 	n.scale = Vector3.ONE * factor
@@ -72,7 +73,7 @@ func _ready():
 			lamp.position=Vector3(side*3,1.4,z-2)
 			lamp.light_color=Color("ffad54")
 			lamp.omni_range=4
-			lamp.light_energy=2
+			lamp.light_energy=1.3
 	gate=model("gate",Vector3(5,0,0),3.7)
 	gate.rotation.y=PI/2
 	model("stairs",Vector3(7.7,0,0),2).rotation.y=PI/2
@@ -95,15 +96,15 @@ func _ready():
 	add_child(sun)
 	sun.rotation_degrees=Vector3(-55,-35,0)
 	sun.shadow_enabled=true
-	sun.light_energy=1.15
+	sun.light_energy=0.54
 	var env=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color=Color("d4d8ff")
-	env.ambient_light_energy=0.6
+	env.ambient_light_energy=0.32
 	cam.environment=env
 	add_child(cam)
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-	cam.size=8.6
+	cam.size=7.6
 	cam.position=hero.position+Vector3(0,10,7)
 	cam.look_at(hero.position)
 	hud=preload("res://hud.gd").new()
@@ -299,10 +300,10 @@ func enemy_tick(e,dt):
 			e.wind=0.7
 	anim.play("idle",0.1)
 
-func collect():
+func collect(dt):
 	var p=hero.position
 	for n in drops.duplicate():
-		n.rotation.y+=0.035
+		n.rotation.y+=dt*2.1
 		n.position.y=0.18+0.07*sin(elapsed*3+n.position.z)
 		if p.distance_to(n.position)>0.88: continue
 		match n.get_meta("item"):
@@ -350,6 +351,6 @@ func _physics_process(dt):
 		if v.length()>0.01: face(hero,v)
 		hero.get_meta("anim").play("sprint" if v.length()>0.8 else ("walk" if v.length()>0.01 else "idle"),0.1)
 	for e in enemies: enemy_tick(e,dt)
-	if mode=="": collect()
+	if mode=="": collect(dt)
 	cam.position=cam.position.lerp(hero.position+Vector3(0,10,7),dt*8)
 	hud.queue_redraw()

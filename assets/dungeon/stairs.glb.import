@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://c3305pyemoh36"
-path="res://.godot/imported/stairs.glb-099e517a88241ce5c4361574378b4d0e.scn"
+path="res://.godot/imported/stairs.glb-1e8d521daa217d1596c2b00ebbf8a2e7.scn"
 
 [deps]
 
-source_file="res://assets/stairs.glb"
-dest_files=["res://.godot/imported/stairs.glb-099e517a88241ce5c4361574378b4d0e.scn"]
+source_file="res://assets/dungeon/stairs.glb"
+dest_files=["res://.godot/imported/stairs.glb-1e8d521daa217d1596c2b00ebbf8a2e7.scn"]
 
 [params]
 

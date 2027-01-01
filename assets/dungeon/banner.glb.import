@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://0j5mpcntuo8e"
-path="res://.godot/imported/column.glb-7fece356aea2e018a3afae58b0a9d6eb.scn"
+uid="uid://cwlmcmrxnwbyu"
+path="res://.godot/imported/banner.glb-01c9c79ba005e347a43d0bf0a012e19e.scn"
 
 [deps]
 
-source_file="res://assets/column.glb"
-dest_files=["res://.godot/imported/column.glb-7fece356aea2e018a3afae58b0a9d6eb.scn"]
+source_file="res://assets/dungeon/banner.glb"
+dest_files=["res://.godot/imported/banner.glb-01c9c79ba005e347a43d0bf0a012e19e.scn"]
 
 [params]
 

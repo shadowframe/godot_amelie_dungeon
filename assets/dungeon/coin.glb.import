@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ct52dgdj5cubd"
-path="res://.godot/imported/key.glb-6df49afc74bdc3c90c086d88eb7b232f.scn"
+uid="uid://bjmxy1lkihwn4"
+path="res://.godot/imported/coin.glb-59e07dccfee5b594668ff11e6882ddaf.scn"
 
 [deps]
 
-source_file="res://assets/key.glb"
-dest_files=["res://.godot/imported/key.glb-6df49afc74bdc3c90c086d88eb7b232f.scn"]
+source_file="res://assets/dungeon/coin.glb"
+dest_files=["res://.godot/imported/coin.glb-59e07dccfee5b594668ff11e6882ddaf.scn"]
 
 [params]
 

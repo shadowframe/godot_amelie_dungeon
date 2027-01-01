@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c2a74na8f81mb"
-path="res://.godot/imported/wall.glb-1cf5bf3f7f0e9debdbcedadc8b6a7ac0.scn"
+uid="uid://bsibm2nag5rl6"
+path="res://.godot/imported/gate.glb-b7199b250c08c1d2a02478f7e5b15a9d.scn"
 
 [deps]
 
-source_file="res://assets/wall.glb"
-dest_files=["res://.godot/imported/wall.glb-1cf5bf3f7f0e9debdbcedadc8b6a7ac0.scn"]
+source_file="res://assets/dungeon/gate.glb"
+dest_files=["res://.godot/imported/gate.glb-b7199b250c08c1d2a02478f7e5b15a9d.scn"]
 
 [params]
 

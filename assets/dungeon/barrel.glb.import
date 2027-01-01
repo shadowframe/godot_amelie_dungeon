@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://begserblgrc41"
-path="res://.godot/imported/weapon-spear.glb-56de4148987a857f41ad6a26b9211245.scn"
+uid="uid://du40m8pqi5gcf"
+path="res://.godot/imported/barrel.glb-6837cd199f0176ae4a2dde17d44512a1.scn"
 
 [deps]
 
-source_file="res://assets/weapon-spear.glb"
-dest_files=["res://.godot/imported/weapon-spear.glb-56de4148987a857f41ad6a26b9211245.scn"]
+source_file="res://assets/dungeon/barrel.glb"
+dest_files=["res://.godot/imported/barrel.glb-6837cd199f0176ae4a2dde17d44512a1.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bom1fv5pinaio"
-path="res://.godot/imported/potion.glb-3b0783651fa03ab9c907af033dff92a4.scn"
+uid="uid://dekfvmpkcfyt"
+path="res://.godot/imported/chest.glb-2f133e4725fd6818de16b3c53e6e71c4.scn"
 
 [deps]
 
-source_file="res://assets/potion.glb"
-dest_files=["res://.godot/imported/potion.glb-3b0783651fa03ab9c907af033dff92a4.scn"]
+source_file="res://assets/dungeon/chest.glb"
+dest_files=["res://.godot/imported/chest.glb-2f133e4725fd6818de16b3c53e6e71c4.scn"]
 
 [params]
 

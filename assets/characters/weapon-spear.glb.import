@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dcwctl5k0c4n8"
-path="res://.godot/imported/character-orc.glb-062e186a910fd800e6a1e7977131d688.scn"
+uid="uid://begserblgrc41"
+path="res://.godot/imported/weapon-spear.glb-7487dd438df659f736060a11cf4fdd07.scn"
 
 [deps]
 
-source_file="res://assets/character-orc.glb"
-dest_files=["res://.godot/imported/character-orc.glb-062e186a910fd800e6a1e7977131d688.scn"]
+source_file="res://assets/characters/weapon-spear.glb"
+dest_files=["res://.godot/imported/weapon-spear.glb-7487dd438df659f736060a11cf4fdd07.scn"]
 
 [params]
 

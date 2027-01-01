@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bsibm2nag5rl6"
-path="res://.godot/imported/gate.glb-3acc74f36ac9979cf19a085696ad7f7f.scn"
+uid="uid://brmh026h6jflc"
+path="res://.godot/imported/floor.glb-50fe7a98384b31373f5378b591c95880.scn"
 
 [deps]
 
-source_file="res://assets/gate.glb"
-dest_files=["res://.godot/imported/gate.glb-3acc74f36ac9979cf19a085696ad7f7f.scn"]
+source_file="res://assets/dungeon/floor.glb"
+dest_files=["res://.godot/imported/floor.glb-50fe7a98384b31373f5378b591c95880.scn"]
 
 [params]
 

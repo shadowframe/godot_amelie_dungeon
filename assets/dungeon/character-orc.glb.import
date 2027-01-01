@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cmh0og3mvdnra"
-path="res://.godot/imported/pot.glb-d234702358ee73834898ad9a92672f6c.scn"
+uid="uid://dcwctl5k0c4n8"
+path="res://.godot/imported/character-orc.glb-76dd63a958065f65624c4810b5d71f95.scn"
 
 [deps]
 
-source_file="res://assets/pot.glb"
-dest_files=["res://.godot/imported/pot.glb-d234702358ee73834898ad9a92672f6c.scn"]
+source_file="res://assets/dungeon/character-orc.glb"
+dest_files=["res://.godot/imported/character-orc.glb-76dd63a958065f65624c4810b5d71f95.scn"]
 
 [params]
 

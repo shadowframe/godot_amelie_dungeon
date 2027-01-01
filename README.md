@@ -1,0 +1,46 @@
+# Amélie und das versiegelte Tor
+
+Ein 3D-Dungeon in Godot 4.8. [Im Browser spielen](https://shadowframe.github.io/godot_amelie_dungeon/) · [Spielkonzept](KONZEPT.md)
+
+## Schnellstart im Browser
+
+Python 3 und Godot 4.8 Standard installieren. In Godot unter **Editor → Exportvorlagen verwalten** die zur Editorversion passenden Vorlagen installieren. Im Projektordner ausführen:
+
+```sh
+python3 dev.py
+```
+
+Der Befehl importiert Assets, exportiert das Webspiel und öffnet [localhost](http://127.0.0.1:8000/). Das Terminal offen lassen. Nach Änderungen an Skripten, Szenen, Projekteinstellungen oder Assets auf „Spiel bereit“ warten und den Browser neu laden. Strg+C beendet den Server. Er bindet nur an die lokale Loopback-Adresse und liefert ausschließlich `build/web` aus.
+
+- Alternativer Port ohne automatisches Öffnen: `python3 dev.py --port 8080 --no-open`
+- Einmal exportieren und ohne Dateiüberwachung ausliefern: `python3 dev.py --no-watch`
+- Eigene Godot-Installation: `GODOT="/Applications/Godot 2.app/Contents/MacOS/Godot" python3 dev.py`
+- Bereits exportiertes Spiel ohne Godot starten: `python3 -m http.server 8000 --bind 127.0.0.1 --directory build/web`
+
+Für native Tests `project.godot` in Godot importieren und F5 drücken. Der Webexport nutzt WebGL 2 und läuft ohne Threads. Das direkte Öffnen der HTML-Datei über file:// genügt nicht.
+
+## Spielen
+
+Gehe nach Norden und öffne die Truhe rechts in der Waffenkammer durch Annähern. Sie enthält Speer und Trank. Sammle den Schlüssel am Nordende der Schatzkammer ein. Kehre zum Start zurück und gehe rechts durch das Tor zur Treppe.
+
+| Aktion | Tastatur / Maus | Gamepad (Xbox-Layout) | Touch |
+| --- | --- | --- | --- |
+| Bewegung | WASD / Pfeile | Linker Stick / Steuerkreuz | Links ziehen |
+| Angriff | Linksklick / Leertaste | A | Waffensymbol |
+| Waffenwechsel | Q | X | Waffe |
+| Heilen | E | Y | Trank |
+| Inventar | I | B | Inventar |
+| Pause | Esc | Start | Menü |
+| Menü bedienen | W/S oder Pfeile, Enter | Steuerkreuz, A | Antippen |
+
+Im Start- und Pausenmenü lässt sich die Touch-Steuerung separat ein- und ausschalten. Die Einstellung wird lokal gespeichert. Im Querformat spielen. Bei Gamepads im Browser zuerst ins Spiel klicken und eine Controller-Taste drücken. Der Browser muss das Gerät als Gamepad erkennen.
+
+Jeder Tastendruck löst einen Angriff aus. Für die Schwertkombo im Takt der Hiebe dreimal drücken. Der Speer trifft mehrere Gegner hintereinander. Rote Flächen kündigen Orkangriffe an. Ein Trank heilt zwei Herzen. Das Inventar pausiert die Runde.
+
+## GitHub Pages
+
+[Godot Pages](../../actions/workflows/pages.yml) exportiert bei jedem Push auf main oder manuell über Actions. Unter Settings → Pages muss GitHub Actions als Quelle ausgewählt sein. Die Workflow-Datei lädt Godot und passende Exportvorlagen, baut das Web-Preset und veröffentlicht ausschließlich den Inhalt von `build/web`. Bei Versionswechsel auch die Vorlagenversion im Workflow aktualisieren.
+
+## Assets
+
+Kenney Mini Characters und Mini Dungeon (CC0). Die verwendeten GLB-Modelle und ihre unterschiedlichen Farbtabellen liegen getrennt unter `assets/characters` und `assets/dungeon`. Lizenztexte und Waffenvorschauen liegen in `assets/`. Die vollständigen Quellpakete werden zum Spielen und Exportieren nicht benötigt.

@@ -79,16 +79,21 @@ func _draw():
 		for i in options.size():
 			panel(item(i),GOLD if selected==i else Color("34324c"))
 			label(options[i],item(i).get_center(),18,INK if selected==i else WHITE)
-		label("↑ ↓   Auswahl     ·     Enter / A   bestätigen",c+Vector2(0,174),14,MINT)
+		label("W / S   Auswahl     ·     Enter / A   bestätigen",c+Vector2(0,174),14,MINT)
 		return
 	panel(Rect2(18,16,352,56))
-	for i in 5: label("♥",Vector2(41+i*26,43),26,Color("ff706e") if i<game.hearts else Color("595570"))
+	for i in 5:
+		var h=Vector2(41+i*25,43)
+		var color=Color("ff706e") if i<game.hearts else Color("595570")
+		draw_circle(h+Vector2(-4,-3),6,color)
+		draw_circle(h+Vector2(4,-3),6,color)
+		draw_colored_polygon(PackedVector2Array([h+Vector2(-10,-2),h+Vector2(10,-2),h+Vector2(0,10)]),color)
 	label(stats(),Vector2(261,43),15)
 	for i in 2:
 		var r=Rect2(size.x-198+i*93,16,86,52)
 		panel(r)
 		label(["Inventar","Menü"][i],r.get_center(),16)
-	var msg=game.notice if game.timeout>0 else ("Zur Treppe →" if game.opened else ("Zum Tor ↓" if game.key else "Schlüssel ↑"))
+	var msg=game.notice if game.timeout>0 else ("Treppe rechts" if game.opened else ("Zum Tor nach Süden" if game.key else "Schlüssel im Norden"))
 	panel(Rect2(c.x-173,size.y-52,346,36))
 	label(msg,Vector2(c.x,size.y-34),16,GOLD)
 	if touch:
@@ -103,7 +108,7 @@ func _draw():
 			else: label("Waffe" if id=="swap" else "Trank",q,16)
 
 func stats():
-	return "%s · %d Gold · %d Trank%s" % ["Speer" if game.spear else "Schwert",game.coins,game.drinks," · ⚿" if game.key else ""]
+	return "%s · %d Gold · %d Trank%s" % ["Speer" if game.spear else "Schwert",game.coins,game.drinks," · K" if game.key else ""]
 
 func choose():
 	if game.mode in ["won","lost"]:

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cljuixqxf5ejo"
-path="res://.godot/imported/weapon-sword.glb-3de28cce106fe12b009a047351c11ce7.scn"
+uid="uid://bom1fv5pinaio"
+path="res://.godot/imported/potion.glb-cf02a61826698632bdbd7ea2934a3e77.scn"
 
 [deps]
 
-source_file="res://assets/weapon-sword.glb"
-dest_files=["res://.godot/imported/weapon-sword.glb-3de28cce106fe12b009a047351c11ce7.scn"]
+source_file="res://assets/dungeon/potion.glb"
+dest_files=["res://.godot/imported/potion.glb-cf02a61826698632bdbd7ea2934a3e77.scn"]
 
 [params]
 

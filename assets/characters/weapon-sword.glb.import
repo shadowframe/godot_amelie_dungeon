@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cwlmcmrxnwbyu"
-path="res://.godot/imported/banner.glb-b0b1b4c01297b8647b409661838ddcdc.scn"
+uid="uid://cljuixqxf5ejo"
+path="res://.godot/imported/weapon-sword.glb-b2c171fb7d760d1c096b072b4e4dfa1c.scn"
 
 [deps]
 
-source_file="res://assets/banner.glb"
-dest_files=["res://.godot/imported/banner.glb-b0b1b4c01297b8647b409661838ddcdc.scn"]
+source_file="res://assets/characters/weapon-sword.glb"
+dest_files=["res://.godot/imported/weapon-sword.glb-b2c171fb7d760d1c096b072b4e4dfa1c.scn"]
 
 [params]
 

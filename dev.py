@@ -42,7 +42,7 @@ def build():
 
 
 def state():
-    return {p: p.stat().st_mtime_ns for folder in (ROOT, ROOT / "assets")
+    return {p: p.stat().st_mtime_ns for folder in (ROOT, ROOT / "assets", *[d for d in (ROOT / "assets").rglob("*") if d.is_dir()])
             for p in folder.iterdir() if p.is_file() and p.suffix in
             (".gd", ".godot", ".tscn", ".cfg", ".tres", ".glb", ".png", ".gdshader")}
 

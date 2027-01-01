@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://gs8nmxee2qq1"
-path="res://.godot/imported/character-female-b.glb-94a16730fda48e3a64c9e9430cbdb964.scn"
+uid="uid://cmh0og3mvdnra"
+path="res://.godot/imported/pot.glb-09cea740674c397604dd6031f668483f.scn"
 
 [deps]
 
-source_file="res://assets/character-female-b.glb"
-dest_files=["res://.godot/imported/character-female-b.glb-94a16730fda48e3a64c9e9430cbdb964.scn"]
+source_file="res://assets/dungeon/pot.glb"
+dest_files=["res://.godot/imported/pot.glb-09cea740674c397604dd6031f668483f.scn"]
 
 [params]
 
