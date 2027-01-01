@@ -50,11 +50,11 @@ func room(x1,x2,z1,z2):
 var hit_material := StandardMaterial3D.new()
 
 func update_resolution():
-	# Keep UI at native resolution while limiting the cost of the 3D pass.
+	# Render at native resolution. Extra edge sampling benefits smaller displays.
 	var viewport := get_viewport()
-	var diagonal := viewport.get_texture().get_size().length()
-	if diagonal > 0:
-		viewport.scaling_3d_scale = clampf(1580.0 / diagonal, 0.5, 1.0)
+	viewport.scaling_3d_scale = 1.0
+	var pixels := viewport.get_texture().get_size()
+	viewport.msaa_3d = Viewport.MSAA_4X if pixels.x * pixels.y <= 1100000 else Viewport.MSAA_DISABLED
 
 func batch_tiles(groups: Dictionary, id: String, p: Vector3i, height := 1.0):
 	# Room-sized batches keep distant geometry eligible for frustum culling.
@@ -138,7 +138,7 @@ func _ready():
 	sun.rotation_degrees=Vector3(-55,-35,0)
 	sun.shadow_enabled=true
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance=26.0
+	sun.directional_shadow_max_distance=22.0
 	sun.light_energy=0.54
 	var env=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
