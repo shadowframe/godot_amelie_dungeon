@@ -47,7 +47,45 @@ func room(x1,x2,z1,z2):
 		for z in range(z1,z2+1):
 			tiles[Vector3i(x,0,z)] = true
 
+var hit_material := StandardMaterial3D.new()
+
+func update_resolution():
+	# Keep UI at native resolution while limiting the cost of the 3D pass.
+	var viewport := get_viewport()
+	var diagonal := viewport.get_texture().get_size().length()
+	if diagonal > 0:
+		viewport.scaling_3d_scale = clampf(1580.0 / diagonal, 0.5, 1.0)
+
+func batch_tiles(groups: Dictionary, id: String, p: Vector3i, height := 1.0):
+	# Room-sized batches keep distant geometry eligible for frustum culling.
+	var group := Vector2i(floori((p.z+5)/10.0), int(p.x>4))
+	if not groups.has(id): groups[id]={}
+	if not groups[id].has(group): groups[id][group]=[]
+	groups[id][group].append(Transform3D(Basis.from_scale(Vector3(1,height,1)),Vector3(p)))
+
+func draw_tiles(groups: Dictionary):
+	for id in groups:
+		var source = load("res://assets/dungeon/"+id+".glb").instantiate()
+		var mesh_node: MeshInstance3D = source.get_child(0)
+		for transforms in groups[id].values():
+			var batch := MultiMesh.new()
+			batch.transform_format = MultiMesh.TRANSFORM_3D
+			batch.mesh = mesh_node.mesh
+			batch.instance_count = transforms.size()
+			for i in transforms.size():
+				batch.set_instance_transform(i, transforms[i] * mesh_node.transform)
+			var instance := MultiMeshInstance3D.new()
+			instance.multimesh = batch
+			if id != "wall":
+				instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(instance)
+		source.free()
+
 func _ready():
+	hit_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	get_viewport().size_changed.connect(update_resolution)
+	update_resolution()
+	var groups := {}
 	room(-4,4,-3,3)
 	room(5,8,-1,1)
 	room(-1,1,-6,-4)
@@ -56,16 +94,16 @@ func _ready():
 	room(-4,4,-23,-17)
 	var walls = {}
 	for p in tiles:
-		model("floor-detail" if abs(p.x*7+p.z*11)%13==1 else "floor",Vector3(p))
+		batch_tiles(groups,"floor-detail" if abs(p.x*7+p.z*11)%13==1 else "floor",p)
 		for x in range(-1,2):
 			for z in range(-1,2):
 				var at = p+Vector3i(x,0,z)
 				if not tiles.has(at): walls[at]=true
 	for p in walls:
-		var w = model("wall",Vector3(p))
-		w.scale.y = 0.38 if tiles.has(p+Vector3i.FORWARD) else 1.45
+		batch_tiles(groups,"wall",p,0.38 if tiles.has(p+Vector3i.FORWARD) else 1.45)
 		if tiles.has(p+Vector3i.BACK) and abs(p.x)==3:
 			model("banner",Vector3(p)+Vector3.UP*0.32).rotation.y=PI
+	draw_tiles(groups)
 	for z in [0,-10,-20]:
 		for side in [-1,1]:
 			model("column",Vector3(side*4,0,z-3),1.45)
@@ -99,6 +137,8 @@ func _ready():
 	add_child(sun)
 	sun.rotation_degrees=Vector3(-55,-35,0)
 	sun.shadow_enabled=true
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance=26.0
 	sun.light_energy=0.54
 	var env=Environment.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
@@ -108,12 +148,31 @@ func _ready():
 	add_child(cam)
 	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov=36.0
+	cam.far=32.0
 	camera_anchor=hero.position
 	cam.position=camera_anchor+CAMERA_OFFSET
 	cam.look_at(camera_anchor)
 	hud=preload("res://hud.gd").new()
 	add_child(hud)
 	hud.setup(self)
+	if DisplayServer.get_name() != "headless":
+		warm_combat_effects()
+
+func warm_combat_effects():
+	# Submit both combat materials behind the floor during the title screen.
+	var sample := MeshInstance3D.new()
+	sample.mesh = trail.mesh
+	sample.material_override = trail.material_override
+	# The skinned overlay needs a different shader variant from the ground arc.
+	var skin = model("character-female-b", Vector3.DOWN * 0.5, 0.2)
+	for m in skin.find_children("*","MeshInstance3D",true,false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.material_overlay = hit_material
+	RenderingServer.frame_post_draw.connect(skin.queue_free, CONNECT_ONE_SHOT)
+	sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sample.position = Vector3.DOWN * 0.3
+	add_child(sample)
+	RenderingServer.frame_post_draw.connect(sample.queue_free, CONNECT_ONE_SHOT)
 
 func actor(id,pos):
 	var n=Node3D.new()
@@ -122,6 +181,7 @@ func actor(id,pos):
 	var skin=model(id,Vector3.ZERO,2.25,n)
 	var player=skin.get_node("AnimationPlayer")
 	n.set_meta("anim",player)
+	n.set_meta("surfaces",skin.find_children("*","MeshInstance3D",true,false))
 	for clip in ["idle","walk","sprint"]:
 		player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
 	player.play("idle")
@@ -149,6 +209,7 @@ func sector(parent,r,a,color):
 	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
 	mat.albedo_color=color
+	m.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.material_override=mat
 	parent.add_child(m)
 	m.position.y=0.07
@@ -160,6 +221,7 @@ func drop(id,pos):
 	drops.back().set_meta("item",id)
 
 func tell(msg):
+	if notice!=msg or timeout<=0: hud.queue_redraw()
 	notice=msg
 	timeout=2.2
 
@@ -200,6 +262,7 @@ func action(id):
 			if not unlocked: tell("Finde die Truhe in der Waffenkammer")
 			elif attack_time<=0:
 				spear=not spear
+				hud.queue_redraw()
 				shaft.visible=spear
 				blade.visible=not spear
 				combo=0
@@ -207,6 +270,7 @@ func action(id):
 			if drinks>0 and hearts<5:
 				hearts=mini(5,hearts+2)
 				drinks-=1
+				hud.queue_redraw()
 			else: tell("Keine Tränke" if drinks==0 else "Herzen voll")
 		"hit":
 			if attack_time>0:
@@ -266,13 +330,8 @@ func combat(dt):
 			action("hit")
 
 func flash(n,on):
-	for m in n.find_children("*","MeshInstance3D",true,false):
-		if m.get_parent() is Skeleton3D:
-			if on:
-				var mat=StandardMaterial3D.new()
-				mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-				m.material_overlay=mat
-			else: m.material_overlay=null
+	for m in n.get_meta("surfaces"):
+		m.material_overlay=hit_material if on else null
 
 func enemy_tick(e,dt):
 	var n=e.body
@@ -291,6 +350,7 @@ func enemy_tick(e,dt):
 			e.cool=1.1
 			if dist<=1.55 and n.basis.z.dot(v.normalized())>0.57 and immunity<=0 and clear_path(n.position,hero.position):
 				hearts-=1
+				hud.queue_redraw()
 				immunity=0.8
 				flash(hero,true)
 				if hearts==0:
@@ -302,16 +362,18 @@ func enemy_tick(e,dt):
 		face(n,v)
 		if dist>1.02:
 			move(n,v.normalized()*dt*1.38)
-			anim.play("walk",0.1)
+			if anim.current_animation!="walk": anim.play("walk",0.1)
 			return
 		elif e.cool<=0:
 			e.zone.show()
 			e.wind=0.7
-	anim.play("idle",0.1)
+	if anim.current_animation!="idle": anim.play("idle",0.1)
 
 func collect(dt):
 	var p=hero.position
-	for n in drops.duplicate():
+	for i in range(drops.size()-1,-1,-1):
+		var n=drops[i]
+		if absf(n.position.z-p.z)>14: continue
 		n.rotation.y+=dt*2.1
 		n.position.y=0.18+0.07*sin(elapsed*3+n.position.z)
 		if p.distance_to(n.position)>0.88: continue
@@ -323,7 +385,8 @@ func collect(dt):
 			"key":
 				key=true
 				tell("Schlüssel gefunden · Zurück zum Tor!")
-		drops.erase(n)
+		drops.remove_at(i)
+		hud.queue_redraw()
 		n.queue_free()
 	if not unlocked and p.distance_to(chest.position)<1.17:
 		unlocked=true
@@ -342,11 +405,13 @@ func collect(dt):
 func _physics_process(dt):
 	if mode!="": return
 	elapsed+=dt
-	timeout-=dt
+	if timeout>0:
+		timeout-=dt
+		if timeout<=0: hud.queue_redraw()
 	grace-=dt
 	if immunity>0:
 		immunity-=dt
-		if immunity<0.66: flash(hero,false)
+		if immunity<0.66 and immunity+dt>=0.66: flash(hero,false)
 	var input=stick
 	for pad in Input.get_connected_joypads():
 		var axis=Vector2(Input.get_joy_axis(pad,JOY_AXIS_LEFT_X),Input.get_joy_axis(pad,JOY_AXIS_LEFT_Y))
@@ -359,11 +424,12 @@ func _physics_process(dt):
 	if attack_time>0: combat(dt)
 	else:
 		if v.length()>0.01: face(hero,v)
-		hero.get_meta("anim").play("sprint" if v.length()>0.8 else ("walk" if v.length()>0.01 else "idle"),0.1)
+		var clip="sprint" if v.length()>0.8 else ("walk" if v.length()>0.01 else "idle")
+		var anim=hero.get_meta("anim")
+		if anim.current_animation!=clip: anim.play(clip,0.1)
 	for e in enemies: enemy_tick(e,dt)
 	if mode=="": collect(dt)
 	follow_camera(dt, (hero.position-previous_position)/dt)
-	hud.queue_redraw()
 
 func follow_camera(dt: float, velocity: Vector3):
 	# Follow actual displacement so walls and changes of facing do not pull the view.

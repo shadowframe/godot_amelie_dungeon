@@ -168,6 +168,7 @@ func pointer(p,id):
 		if p.x<size.x/2 and finger==-1:
 			finger=id
 			origin=p
+			queue_redraw()
 			return
 	if id==-2: game.action("hit")
 
@@ -180,9 +181,11 @@ func _input(e):
 		elif finger==id:
 			finger=-1
 			game.stick=Vector2.ZERO
+			queue_redraw()
 		return
 	if (e is InputEventScreenDrag and e.index==finger) or (e is InputEventMouseMotion and finger==-2):
 		game.stick=((e.position-origin)/STICK_TRAVEL).limit_length()
+		queue_redraw()
 		return
 	var k=0
 	if e is InputEventKey and e.pressed and not e.echo: k=e.keycode
