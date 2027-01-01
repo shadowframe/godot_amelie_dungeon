@@ -5,7 +5,10 @@ func _initialize():
 	call_deferred("run")
 
 func travel(direction,frames):
-	game.stick=direction
+	# The scripted route uses dungeon axes. Project them into screen inputs.
+	var world := Vector3(direction.x, 0, direction.y)
+	var view: Vector3 = game.cam.global_basis.inverse() * world
+	game.stick=Vector2(view.x, -view.y).normalized()
 	for i in frames:
 		game._physics_process(1.0/60)
 	game.stick=Vector2.ZERO
@@ -22,6 +25,11 @@ func run():
 	game=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
+	for axis in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2(1,-1).normalized()]:
+		var motion: Vector3 = game.screen_movement(axis * 0.6)
+		var view: Vector3 = game.cam.global_basis.inverse() * motion
+		var projected := Vector2(view.x,-view.y).normalized()
+		if not check(projected.is_equal_approx(axis) and is_equal_approx(motion.length(),0.6),"Screen direction " + str(axis)): return
 	var button=InputEventJoypadButton.new()
 	button.button_index=JOY_BUTTON_A
 	button.pressed=true

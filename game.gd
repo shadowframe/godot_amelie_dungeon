@@ -353,7 +353,7 @@ func _physics_process(dt):
 		if axis.length()>0.2: input+=axis.normalized()*(axis.length()-0.2)/0.8
 		input+=Vector2(int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_RIGHT))-int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_LEFT)),int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_DOWN))-int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_UP)))
 	input+=Vector2(int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
-	var v=Vector3(input.x,0,input.y).limit_length()
+	var v=screen_movement(input)
 	var previous_position=hero.position
 	move(hero,v*dt*(1.55 if attack_time>0 else 3.8))
 	if attack_time>0: combat(dt)
@@ -372,3 +372,10 @@ func follow_camera(dt: float, velocity: Vector3):
 	camera_lead = camera_lead.lerp(target_lead, 1.0-exp(-response*dt))
 	camera_anchor = camera_anchor.lerp(hero.position, 1.0-exp(-10.0*dt))
 	cam.position = camera_anchor + camera_lead + CAMERA_OFFSET
+
+func screen_movement(input: Vector2) -> Vector3:
+	# Undo perspective foreshortening at the camera target, preserving stick strength.
+	var right := cam.global_basis.x
+	var down := right.cross(Vector3.UP)
+	var direction := right * input.x + down * (input.y / cam.global_basis.z.y)
+	return direction.normalized() * minf(input.length(), 1.0)
