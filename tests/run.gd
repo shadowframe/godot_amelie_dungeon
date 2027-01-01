@@ -22,7 +22,7 @@ func check(condition,msg):
 	return true
 
 func run():
-	game=load("res://main.tscn").instantiate()
+	game=load("res://level.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	for axis in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2(1,-1).normalized()]:

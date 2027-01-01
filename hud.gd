@@ -45,6 +45,10 @@ func update_fps():
 	fps_label.text="%d FPS" % roundi(Engine.get_frames_per_second())
 
 func menu(id):
+	if game.is_arcade and id=="bag": id="pause"
+	if game.is_arcade:
+		for player in game.hall.find_children("*","AnimationPlayer",true,false):
+			player.active=id==""
 	game.mode=id
 	fps_label.visible=show_fps and id==""
 	if fps_label.visible:
@@ -73,8 +77,8 @@ func label(s,p,sz=18,c=WHITE):
 func entries():
 	match game.mode:
 		"won","lost": return ["Noch einmal"]
-		"bag": return ["Weiter","Waffe wechseln","Heiltrank trinken","Hauptmenü"]
-	return ["Spielen" if game.mode=="start" else "Weiter","Touch-Steuerung    "+("AN" if touch else "AUS"),"FPS-Anzeige    "+("AN" if show_fps else "AUS"),"Steuerung" if game.mode=="start" else "Inventar"]
+		"bag": return ["Weiter","Waffe wechseln","Heiltrank trinken","Hauptmenü","Spielhalle"]
+	return ["Dungeon" if game.mode=="start" else "Weiter","Touch-Steuerung    "+("AN" if touch else "AUS"),"FPS-Anzeige    "+("AN" if show_fps else "AUS"),"Steuerung" if game.mode=="start" or game.is_arcade else "Inventar","Dungeon" if game.is_arcade else "Spielhalle"]
 
 const STICK_TRAVEL = 65.0
 
@@ -84,10 +88,12 @@ func edge() -> float:
 
 func item(i):
 	if game.mode=="bag":
-		if i in [1,2]:
-			return Rect2(size/2+Vector2(-304 if i==1 else 6,54),Vector2(298,66))
+		if i>0:
+			return Rect2(size/2+Vector2(-304 if i%2 else 6,54 if i<=2 else 128),Vector2(298,66))
 		return Rect2(size/2+Vector2(-216,-20 if i==0 else 128),Vector2(432,66))
 	if game.mode in ["start","pause"]:
+		if i in [0,4]:
+			return Rect2(size/2+Vector2(-279 if i==0 else 6,-94),Vector2(273,66))
 		return Rect2(size/2+Vector2(-216,-94+i*74),Vector2(432,66))
 	return Rect2(size/2+Vector2(-216,-20+i*74),Vector2(432,66))
 
@@ -96,6 +102,7 @@ func top_button():
 
 func controls():
 	var base = size - Vector2(edge()+101,133)
+	if game.is_arcade: return {"hit":base,"jump":base+Vector2(-150,-65)}
 	return {"hit":base,"heal":base+Vector2(-163,30),"swap":base+Vector2(24,-164),"jump":base+Vector2(-128,-124)}
 
 func radius(id):
@@ -119,12 +126,14 @@ func _draw():
 			label(stats()+(" · Schlüssel" if game.key else ""),c-Vector2(0,46),21,MINT)
 		elif game.mode=="help":
 			var lines=["Bewegen     WASD / Pfeile / linker Stick / D-Pad","Rennen     Shift / A halten / Touch-Stick ganz ziehen","Angriff     Klick / Leertaste / X     •     Sprung     J / B","Waffe     Q / RB      •      Trank     E / Y","Inventar     I / Esc / Start     •     dort zum Hauptmenü","Schwertkombo   3× X     •     Sprungangriff   B, dann X","Zum Schließen tippen oder Enter / A drücken"]
+			if game.is_arcade:
+				lines=["Gehe zu einer goldenen Markierung.","Drücke X, Leertaste oder Spielen.","Stoppe den Zeiger im grünen Feld.","Jedes freie Gerät bringt ein Ticket.","Bewegen mit Stick, WASD oder Touch","Start / Esc öffnet die Levelwahl.","Zum Schließen tippen oder Enter / A drücken"]
 			for i in lines.size(): label(lines[i],c+Vector2(0,-129+53*i),22,MINT if i==6 else WHITE)
 			return
 		elif game.mode in ["won","lost"]:
 			label("%d Münzen   ·   %d:%02d" % [game.coins,int(game.elapsed/60),int(game.elapsed)%60],c-Vector2(0,90),28)
 		else:
-			label("D A S   V E R S I E G E L T E   T O R",c-Vector2(0,138),21,MINT)
+			label("LEVEL WÄHLEN" if game.mode=="start" else ("SPIELHALLE" if game.is_arcade else "DUNGEON"),c-Vector2(0,138),21,MINT)
 		var options=entries()
 		for i in options.size():
 			panel(item(i),GOLD if selected==i else Color("34324c"))
@@ -132,17 +141,27 @@ func _draw():
 		if not DisplayServer.is_touchscreen_available():
 			label("W / S   Auswahl     ·     Enter / A   bestätigen",c+Vector2(0,220),17,MINT)
 		return
-	panel(Rect2(edge(),16,403,78))
-	for i in 5:
-		var h=Vector2(edge()+25+i*29,55)
-		var color=Color("ff706e") if i<game.hearts else Color("595570")
-		draw_circle(h+Vector2(-5,-4),7,color)
-		draw_circle(h+Vector2(5,-4),7,color)
-		draw_colored_polygon(PackedVector2Array([h+Vector2(-12,-3),h+Vector2(12,-3),h+Vector2(0,12)]),color)
-	label(stats(),Vector2(edge()+277,55),18)
+	if game.is_arcade:
+		panel(Rect2(edge(),16,358,78))
+		label("Spielhalle    ·    %d / %d Tickets" % [game.hall.tickets,game.hall.stations.size()],Vector2(edge()+179,55),22,MINT)
+		if game.hall.timing:
+			var bar=Vector2(c.x,size.y-131)
+			panel(Rect2(bar-Vector2(155,20),Vector2(310,40)))
+			panel(Rect2(bar-Vector2(45,13),Vector2(90,26)),Color("32ae88"),6)
+			panel(Rect2(bar+Vector2(game.hall.cursor()*300-155,-17),Vector2(10,34)),WHITE,4)
+	else:
+		panel(Rect2(edge(),16,403,78))
+		for i in 5:
+			var h=Vector2(edge()+25+i*29,55)
+			var color=Color("ff706e") if i<game.hearts else Color("595570")
+			draw_circle(h+Vector2(-5,-4),7,color)
+			draw_circle(h+Vector2(5,-4),7,color)
+			draw_colored_polygon(PackedVector2Array([h+Vector2(-12,-3),h+Vector2(12,-3),h+Vector2(0,12)]),color)
+		label(stats(),Vector2(edge()+277,55),18)
 	panel(top_button())
-	label("Inventar",top_button().get_center(),23)
+	label("Menü" if game.is_arcade else "Inventar",top_button().get_center(),23)
 	var msg=game.notice if game.timeout>0 else ("Treppe rechts" if game.opened else ("Zum Tor nach Süden" if game.key else "Schlüssel im Norden"))
+	if game.is_arcade and game.timeout<=0: msg=game.hall.hint()
 	var center=Vector2(c.x-(54 if touch else 0),size.y-65)
 	var width=minf(480,size.x-2*edge()-580) if touch else 480.0
 	var font_size=clampi(int((width-20)*20/ThemeDB.fallback_font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x),14,20)
@@ -159,7 +178,8 @@ func _draw():
 			var r=radius(id)
 			draw_circle(q,r,Color("241d33db"))
 			draw_arc(q,r-1,0,TAU,64,GOLD,3,true)
-			if id=="hit": draw_texture_rect(ICONS[int(game.spear)],Rect2(q-Vector2.ONE*70,Vector2.ONE*140),false)
+			if id=="hit" and game.is_arcade: label("Stopp" if game.hall.timing else "Spielen",q,26,GOLD if game.hall.active>=0 else WHITE)
+			elif id=="hit": draw_texture_rect(ICONS[int(game.spear)],Rect2(q-Vector2.ONE*70,Vector2.ONE*140),false)
 			else: label({"swap":"Waffe","heal":"Trank","jump":"Sprung"}[id],q,23)
 
 func stats():
@@ -168,7 +188,8 @@ func stats():
 func choose():
 	if game.mode in ["won","lost"]:
 		get_tree().reload_current_scene()
-	elif game.mode=="help": menu("start")
+	elif game.mode=="help": menu("pause" if game.is_arcade else "start")
+	elif selected==4: game.switch_level.emit()
 	elif selected==0: menu("")
 	elif game.mode=="bag" and selected==3:
 		menu("pause")
@@ -185,7 +206,7 @@ func choose():
 			config.set_value("display","fps",show_fps)
 		config.save("user://settings.cfg")
 		queue_redraw()
-	else: menu("help" if game.mode=="start" else "bag")
+	else: menu("help" if game.mode=="start" or game.is_arcade else "bag")
 
 func pointer(p,id):
 	if game.mode!="":
@@ -238,15 +259,18 @@ func _input(e):
 				JOY_BUTTON_DPAD_LEFT:KEY_LEFT, JOY_BUTTON_DPAD_RIGHT:KEY_RIGHT}.get(e.button_index,0)
 	if game.mode!="":
 		if k in [KEY_ENTER,KEY_SPACE]: choose()
+		elif game.mode in ["start","pause"] and k in [KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D]:
+			selected=4 if k in [KEY_RIGHT,KEY_D] else 0
+			queue_redraw()
 		elif game.mode=="bag" and k in [KEY_LEFT,KEY_RIGHT]:
-			selected=1 if k==KEY_LEFT else 2
+			selected=(3 if selected>=3 else 1)+(1 if k==KEY_RIGHT else 0)
 			queue_redraw()
 		elif k in [KEY_UP,KEY_DOWN,KEY_W,KEY_S]:
 			selected=posmod(selected+(1 if k in [KEY_DOWN,KEY_S] else -1),entries().size())
 			queue_redraw()
 		elif k in [KEY_I,KEY_ESCAPE]:
-			if game.mode=="help": menu("start")
-			elif game.mode=="pause": menu("bag")
+			if game.mode=="help": menu("pause" if game.is_arcade else "start")
+			elif game.mode=="pause": menu("" if game.is_arcade else "bag")
 			elif game.mode=="bag": menu("")
 		return
 	match k:

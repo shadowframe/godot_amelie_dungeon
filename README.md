@@ -19,6 +19,12 @@ Der Befehl importiert Assets, exportiert das Webspiel und öffnet [localhost](ht
 
 Für native Tests `project.godot` in Godot importieren und F5 drücken. Der Webexport nutzt WebGL 2 und läuft ohne Threads. Das direkte Öffnen der HTML-Datei über file:// genügt nicht.
 
+## Levelwahl und Spielhalle
+
+Im Startmenü zwischen **Dungeon** und **Spielhalle** wählen. Im Dungeon öffnet Start oder Esc das Inventar mit direktem Wechsel zur Spielhalle. In der Spielhalle führt das Menü zurück. Beide Level bleiben während der Sitzung erhalten. Ein Neuladen oder Neustart der Runde setzt sie zurück.
+
+Zwei Kinder spielen bereits an ihren Geräten. An den 15 freien Stationen markieren goldene Streifen die Spielposition. Mit X, Leertaste oder **Spielen** den Zeiger starten und mit derselben Taste im grünen Feld stoppen. Pro Station gibt es ein Ticket. Erfolgreich gespielte Geräte sind türkis markiert.
+
 ## Spielen
 
 Gehe nach Norden und öffne die Truhe rechts in der Waffenkammer durch Annähern. Sie enthält Speer und Trank. Sammle den Schlüssel am Nordende der Schatzkammer ein. Kehre zum Start zurück und gehe rechts durch das Tor zur Treppe.
@@ -46,7 +52,7 @@ Jeder Tastendruck löst einen Angriff aus. Für die Schwertkombo im Takt der Hie
 
 ## Assets
 
-Kenney Mini Characters und Mini Dungeon (CC0). Die verwendeten GLB-Modelle und ihre unterschiedlichen Farbtabellen liegen getrennt unter `assets/characters` und `assets/dungeon`. Lizenztexte und Waffenvorschauen liegen in `assets/`. Die vollständigen Quellpakete werden zum Spielen und Exportieren nicht benötigt.
+Kenney Mini Characters, Mini Dungeon und Mini Arcade (CC0). Die verwendeten GLB-Modelle und ihre unterschiedlichen Farbtabellen liegen getrennt unter `assets/characters` sowie `assets/dungeon` und `assets/arcade`. Lizenztexte und Waffenvorschauen liegen in `assets/`. Die vollständigen Quellpakete werden zum Spielen und Exportieren nicht benötigt.
 
 ## Automatischer Spieltest
 

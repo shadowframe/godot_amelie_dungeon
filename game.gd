@@ -1,5 +1,8 @@
 extends Node3D
 
+signal switch_level
+var is_arcade := false
+var hall
 var tiles := {}
 var hero: Node3D
 var cam := Camera3D.new()
@@ -35,8 +38,8 @@ const JUMP_DURATION := 0.72
 var air_time := 0.0
 var jump_attack := false
 var impact_time := 0.0
-var sword_cut = preload("res://sword_swing.gd").new()
-var attack_pose = preload("res://attack_pose.gd").new()
+var sword_cut
+var attack_pose
 var trail
 var blade
 var shaft
@@ -92,6 +95,46 @@ func _ready():
 	hit_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	get_viewport().size_changed.connect(update_resolution)
 	update_resolution()
+	if is_arcade:
+		hall=preload("res://arcade.gd").new()
+		add_child(hall)
+		hall.build()
+		hero=actor("character-female-b",Vector3(0,0,2.4))
+		hero.rotation.y=PI
+	else:
+		build_dungeon()
+	var sun=DirectionalLight3D.new()
+	add_child(sun)
+	sun.rotation_degrees=Vector3(-55,-35,0)
+	sun.shadow_enabled=true
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance=22.0
+	sun.light_energy=0.54
+	var env=Environment.new()
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("d4d8ff")
+	env.ambient_light_energy=0.32
+	if is_arcade:
+		sun.light_energy=0.28
+		env.ambient_light_color=Color("dfd6ff")
+		env.ambient_light_energy=0.40
+	cam.environment=env
+	add_child(cam)
+	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov=39.0 if is_arcade else 36.0
+	cam.far=32.0
+	camera_anchor=hero.position
+	cam.position=camera_anchor+CAMERA_OFFSET
+	cam.look_at(camera_anchor)
+	hud=preload("res://hud.gd").new()
+	add_child(hud)
+	hud.setup(self)
+	if not is_arcade and DisplayServer.get_name() != "headless":
+		warm_combat_effects()
+
+func build_dungeon():
+	sword_cut=preload("res://sword_swing.gd").new()
+	attack_pose=preload("res://attack_pose.gd").new()
 	var groups := {}
 	room(-4,4,-3,3)
 	room(5,8,-1,1)
@@ -148,30 +191,6 @@ func _ready():
 		cut.setup(n,true)
 		enemies.append({body=n,hp=4,elapsed=0.0,cool=0.0,flash=0.0,pose=pose,cut=cut,
 			hit=false,zone=sector(n,1.55,55,Color(1,0.08,0.03,0.65))})
-	var sun=DirectionalLight3D.new()
-	add_child(sun)
-	sun.rotation_degrees=Vector3(-55,-35,0)
-	sun.shadow_enabled=true
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance=22.0
-	sun.light_energy=0.54
-	var env=Environment.new()
-	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color=Color("d4d8ff")
-	env.ambient_light_energy=0.32
-	cam.environment=env
-	add_child(cam)
-	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
-	cam.fov=36.0
-	cam.far=32.0
-	camera_anchor=hero.position
-	cam.position=camera_anchor+CAMERA_OFFSET
-	cam.look_at(camera_anchor)
-	hud=preload("res://hud.gd").new()
-	add_child(hud)
-	hud.setup(self)
-	if DisplayServer.get_name() != "headless":
-		warm_combat_effects()
 
 func warm_combat_effects():
 	# Submit combat materials behind the floor during the title screen.
@@ -248,6 +267,7 @@ func tell(msg):
 	timeout=2.2
 
 func free_at(p):
+	if is_arcade: return hall.walkable(p)
 	return tiles.has(Vector3i(p.round())) and (opened or p.x<4.8 or absf(p.z)>1.5)
 
 func move(n,v):
@@ -274,6 +294,9 @@ func face(n,v):
 
 func action(id):
 	if mode!="": return
+	if is_arcade and id!="jump":
+		if id=="hit" and air_time<=0: hall.play_station(self)
+		return
 	match id:
 		"jump":
 			if air_time>0 or attack_time>0: return
@@ -492,7 +515,8 @@ func _physics_process(dt):
 		var anim=hero.get_meta("anim")
 		if air_time<=0 and anim.current_animation!=clip: anim.play(clip,0.1)
 	for e in enemies: enemy_tick(e,dt)
-	if mode=="": collect(dt)
+	if is_arcade: hall.tick(self,dt)
+	elif mode=="": collect(dt)
 	follow_camera(dt, (hero.position-previous_position)/dt)
 
 func follow_camera(dt: float, velocity: Vector3):
@@ -502,6 +526,9 @@ func follow_camera(dt: float, velocity: Vector3):
 	camera_lead = camera_lead.lerp(target_lead, 1.0-exp(-response*dt))
 	camera_anchor = camera_anchor.lerp(hero.position, 1.0-exp(-10.0*dt))
 	cam.position = camera_anchor + camera_lead + CAMERA_OFFSET
+	if is_arcade:
+		cam.position.x=CAMERA_OFFSET.x+clampf(cam.position.x-CAMERA_OFFSET.x,-5.7,5.7)
+		cam.position.z=CAMERA_OFFSET.z+clampf(cam.position.z-CAMERA_OFFSET.z,-4.2,3.8)
 
 func screen_movement(input: Vector2) -> Vector3:
 	# Undo perspective foreshortening at the camera target, preserving stick strength.

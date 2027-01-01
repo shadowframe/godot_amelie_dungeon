@@ -32,6 +32,7 @@ jobs:
           mkdir -p build/web
           /tmp/godot --headless --import
           /tmp/godot --headless -s tests/run.gd
+          /tmp/godot --headless -s tests/arcade.gd
           /tmp/godot --headless --fixed-fps 60 -s tests/sword.gd
           /tmp/godot --headless --export-release Web
           test -s build/web/index.html

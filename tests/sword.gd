@@ -4,7 +4,7 @@ func _initialize():
 	call_deferred("run")
 
 func run():
-	var game=load("res://main.tscn").instantiate()
+	var game=load("res://level.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
 	game.hud.menu("")
