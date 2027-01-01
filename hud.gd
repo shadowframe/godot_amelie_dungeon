@@ -45,67 +45,88 @@ func entries():
 		"bag": return ["Weiter","Waffe wechseln","Heiltrank trinken"]
 	return ["Spielen" if game.mode=="start" else "Weiter","Touch-Steuerung    "+("AN" if touch else "AUS"),"Steuerung" if game.mode=="start" else "Inventar"]
 
+const STICK_TRAVEL = 65.0
+
+func edge() -> float:
+	# Leave room for the display cutout on wide phones in either orientation.
+	return clampf(24.0 + (size.x - 960.0) * 0.26, 24.0, 98.0)
+
 func item(i):
-	return Rect2(size/2+Vector2(-157,4+i*49),Vector2(314,42))
+	return Rect2(size/2+Vector2(-216,-20+i*74),Vector2(432,66))
+
+func top_button(i):
+	return Rect2(size.x-edge()-278+i*144,16,134,78)
 
 func controls():
-	return {"hit":size-Vector2(100,96),"heal":size-Vector2(208,68),"swap":size-Vector2(68,204)}
+	var base = size - Vector2(edge()+101,133)
+	return {"hit":base,"heal":base+Vector2(-163,30),"swap":base+Vector2(24,-164)}
+
+func radius(id):
+	return 88 if id=="hit" else 61
 
 func _draw():
 	if not game: return
 	var c=size/2
 	if game.mode!="":
 		draw_rect(Rect2(Vector2.ZERO,size),Color(0.03,0.02,0.09,0.44))
-		panel(Rect2(c-Vector2(262,201),Vector2(524,402)))
+		panel(Rect2(c-Vector2(337,247),Vector2(674,494)),INK,24)
 		var title={"start":"Amélie","pause":"Pause","bag":"Inventar","won":"Tor durchschritten!","lost":"Gefallen","help":"Steuerung"}[game.mode]
-		label(title,c-Vector2(0,149),40,GOLD)
+		label(title,c-Vector2(0,198),46,GOLD)
 		if game.mode=="bag":
 			for i in 2:
-				var p=c+Vector2((i*2-1)*121,-77)
-				draw_texture_rect(ICONS[i],Rect2(p-Vector2(111,30),Vector2(57,57)),false)
-				label(["Schwert","Speer" if game.unlocked else "Gesperrt"][i],p+Vector2(21,-12),18,GOLD if i==int(game.spear) else WHITE)
-				label(["1,5 m  ·  1/1/2 LP","2,4 m  ·  2 LP"][i],p+Vector2(21,13),15)
-			label(stats()+(" · Schlüssel" if game.key else ""),c-Vector2(0,24),16,MINT)
+				var p=c+Vector2((i*2-1)*155,-114)
+				panel(Rect2(p-Vector2(147,43),Vector2(294,86)),Color("34324c"))
+				draw_texture_rect(ICONS[i],Rect2(p-Vector2(141,40),Vector2(80,80)),false)
+				label(["Schwert","Speer" if game.unlocked else "Gesperrt"][i],p+Vector2(35,-16),24,GOLD if i==int(game.spear) else WHITE)
+				label(["1,5 m  ·  1/1/2 LP","2,4 m  ·  2 LP"][i],p+Vector2(35,16),20)
+			label(stats()+(" · Schlüssel" if game.key else ""),c-Vector2(0,46),21,MINT)
 		elif game.mode=="help":
-			var lines=["Laufen     WASD / Pfeile / linker Stick / D-Pad","Angriff     Klick / Leertaste / A","Waffe     Q / X      •      Trank     E / Y","Inventar     I / B      •      Pause     Esc / Start","Touch     Links ziehen, rechts tippen","Dreimal tippen für die Schwertkombo","Enter / A zum Schließen"]
-			for i in lines.size(): label(lines[i],c+Vector2(0,-89+37*i),17,MINT if i==6 else WHITE)
+			var lines=["Laufen     WASD / Pfeile / linker Stick / D-Pad","Angriff     Klick / Leertaste / A","Waffe     Q / X      •      Trank     E / Y","Inventar     I / B      •      Pause     Esc / Start","Touch     Links ziehen, rechts tippen","Dreimal tippen für die Schwertkombo","Zum Schließen tippen oder Enter / A drücken"]
+			for i in lines.size(): label(lines[i],c+Vector2(0,-129+53*i),22,MINT if i==6 else WHITE)
 			return
 		elif game.mode in ["won","lost"]:
-			label("%d Münzen   ·   %d:%02d" % [game.coins,int(game.elapsed/60),int(game.elapsed)%60],c-Vector2(0,55),23)
+			label("%d Münzen   ·   %d:%02d" % [game.coins,int(game.elapsed/60),int(game.elapsed)%60],c-Vector2(0,90),28)
 		else:
-			label("D A S   V E R S I E G E L T E   T O R",c-Vector2(0,102),16,MINT)
-			label("Finde den Schlüssel und erreiche die Treppe.",c-Vector2(0,46),18)
+			label("D A S   V E R S I E G E L T E   T O R",c-Vector2(0,140),21,MINT)
+			label("Finde den Schlüssel und erreiche die Treppe.",c-Vector2(0,73),23)
 		var options=entries()
 		for i in options.size():
 			panel(item(i),GOLD if selected==i else Color("34324c"))
-			label(options[i],item(i).get_center(),18,INK if selected==i else WHITE)
-		label("W / S   Auswahl     ·     Enter / A   bestätigen",c+Vector2(0,174),14,MINT)
+			label(options[i],item(i).get_center(),25,INK if selected==i else WHITE)
+		if not DisplayServer.is_touchscreen_available():
+			label("W / S   Auswahl     ·     Enter / A   bestätigen",c+Vector2(0,220),17,MINT)
 		return
-	panel(Rect2(18,16,352,56))
+	panel(Rect2(edge(),16,403,78))
 	for i in 5:
-		var h=Vector2(41+i*25,43)
+		var h=Vector2(edge()+25+i*29,55)
 		var color=Color("ff706e") if i<game.hearts else Color("595570")
-		draw_circle(h+Vector2(-4,-3),6,color)
-		draw_circle(h+Vector2(4,-3),6,color)
-		draw_colored_polygon(PackedVector2Array([h+Vector2(-10,-2),h+Vector2(10,-2),h+Vector2(0,10)]),color)
-	label(stats(),Vector2(261,43),14)
+		draw_circle(h+Vector2(-5,-4),7,color)
+		draw_circle(h+Vector2(5,-4),7,color)
+		draw_colored_polygon(PackedVector2Array([h+Vector2(-12,-3),h+Vector2(12,-3),h+Vector2(0,12)]),color)
+	label(stats(),Vector2(edge()+277,55),18)
 	for i in 2:
-		var r=Rect2(size.x-198+i*93,16,86,52)
+		var r=top_button(i)
 		panel(r)
-		label(["Inventar","Menü"][i],r.get_center(),16)
+		label(["Inventar","Menü"][i],r.get_center(),23)
 	var msg=game.notice if game.timeout>0 else ("Treppe rechts" if game.opened else ("Zum Tor nach Süden" if game.key else "Schlüssel im Norden"))
-	panel(Rect2(c.x-173,size.y-52,346,36))
-	label(msg,Vector2(c.x,size.y-34),16,GOLD)
+	var center=Vector2(c.x-(54 if touch else 0),size.y-65)
+	var width=minf(480,size.x-2*edge()-580) if touch else 480.0
+	var font_size=clampi(int((width-20)*20/ThemeDB.fallback_font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x),14,20)
+	panel(Rect2(center-Vector2(width/2,24),Vector2(width,48)))
+	label(msg,center,font_size,GOLD)
 	if touch:
-		var p=origin if finger>=0 else Vector2(108,size.y-108)
-		draw_circle(p,68,Color("16142b99"))
-		draw_circle(p+game.stick*49,28,Color("ffe7b9cc"))
-		for id in controls():
-			var q=controls()[id]
-			draw_circle(q,61 if id=="hit" else 40,Color("241d33db"))
-			draw_arc(q,60 if id=="hit" else 39,0,TAU,48,GOLD,2,true)
-			if id=="hit": draw_texture_rect(ICONS[int(game.spear)],Rect2(q-Vector2.ONE*48,Vector2.ONE*96),false)
-			else: label("Waffe" if id=="swap" else "Trank",q,16)
+		var p=origin if finger>=0 else Vector2(edge()+115,size.y-143)
+		draw_circle(p,100,Color("16142b99"))
+		draw_arc(p,99,0,TAU,64,Color("ffedc888"),3,true)
+		draw_circle(p+game.stick*STICK_TRAVEL,41,Color("ffe7b9dd"))
+		var buttons=controls()
+		for id in buttons:
+			var q=buttons[id]
+			var r=radius(id)
+			draw_circle(q,r,Color("241d33db"))
+			draw_arc(q,r-1,0,TAU,64,GOLD,3,true)
+			if id=="hit": draw_texture_rect(ICONS[int(game.spear)],Rect2(q-Vector2.ONE*70,Vector2.ONE*140),false)
+			else: label("Waffe" if id=="swap" else "Trank",q,23)
 
 func stats():
 	return "%s · %d Gold · %d %s" % ["Speer" if game.spear else "Schwert",game.coins,game.drinks,"Trank" if game.drinks==1 else "Tränke"]
@@ -135,12 +156,13 @@ func pointer(p,id):
 					selected=i
 					choose()
 		return
-	if p.y<80 and p.x>size.x-204:
-		menu("pause" if p.x>size.x-108 else "bag")
-		return
+	for i in 2:
+		if top_button(i).has_point(p):
+			menu("bag" if i==0 else "pause")
+			return
 	if touch:
 		for key in controls():
-			if p.distance_to(controls()[key]) < (65 if key=="hit" else 45):
+			if p.distance_to(controls()[key]) < radius(key)+5:
 				game.action(key)
 				return
 		if p.x<size.x/2 and finger==-1:
@@ -160,7 +182,7 @@ func _input(e):
 			game.stick=Vector2.ZERO
 		return
 	if (e is InputEventScreenDrag and e.index==finger) or (e is InputEventMouseMotion and finger==-2):
-		game.stick=((e.position-origin)/49).limit_length()
+		game.stick=((e.position-origin)/STICK_TRAVEL).limit_length()
 		return
 	var k=0
 	if e is InputEventKey and e.pressed and not e.echo: k=e.keycode
