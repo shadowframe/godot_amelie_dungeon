@@ -36,7 +36,7 @@ func _process_modification():
 		weapon.quaternion = Quaternion(Vector3.RIGHT,1.1).slerp(edge,swing.weight)
 		return
 	if weight <= 0.0:
-		if resting_spear.visible:
+		if resting_spear and resting_spear.visible:
 			var palm := rig.get_bone_global_pose(arm)
 			resting_spear.quaternion = (palm.basis.inverse() * Basis(Vector3.RIGHT, 1.1)).orthonormalized().get_rotation_quaternion()
 		return

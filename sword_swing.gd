@@ -4,7 +4,8 @@ extends RefCounted
 # reversed for the backhand. The third cut stays level and sweeps wider.
 const COLORS = [Color("fff2ae"), Color("ffd28c"), Color("ff9962")]
 const SHOULDER = Vector3(-0.09989677, 0.1115, 0.0115)
-const ROOT = Vector3(0, 0.17625, -0.02875)
+var torso_origin: Vector3
+var enemy := false
 const ARM_LENGTH = 0.2 * 2.25
 const BLADE_LENGTH = 0.35 * 1.45 * 2.25
 var index: int
@@ -18,7 +19,10 @@ var weight: float
 var mesh := ImmediateMesh.new()
 var ribbon := MeshInstance3D.new()
 
-func setup(parent):
+func setup(parent, hostile := false):
+	enemy = hostile
+	var rig: Skeleton3D = parent.find_children("*","Skeleton3D",true,false)[0]
+	torso_origin = rig.get_bone_global_rest(rig.find_bone("torso")).origin
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -33,6 +37,9 @@ func begin(step: int):
 	index = step - 1
 	start = 0.18 if index == 2 else 0.10
 	finish = 0.39 if index == 2 else 0.245
+	if enemy:
+		start = 0.70
+		finish = 0.92
 	weight = 0.0
 
 func angle_at(t: float) -> float:
@@ -45,7 +52,7 @@ func direction(angle: float) -> Vector3:
 	return Vector3(sin(angle), slope, cos(angle)).normalized()
 
 func shoulder(angle: float) -> Vector3:
-	return (ROOT + SHOULDER.rotated(Vector3.UP, 0.68*angle + 0.26)) * 2.25
+	return (torso_origin + SHOULDER.rotated(Vector3.UP, 0.68*angle + 0.26)) * 2.25
 
 func update(t: float, duration: float):
 	var angle := angle_at(t)
@@ -58,6 +65,7 @@ func update(t: float, duration: float):
 
 func connects(local: Vector3, t: float, dt: float) -> bool:
 	# Subdivide the swept edge so even fast cuts cannot skip a target.
+	if t < start or t-dt > finish: return false
 	var point := Vector2(local.x, local.z)
 	for i in 5:
 		var angle := angle_at(lerpf(maxf(start,t-dt), minf(t,finish), i/4.0))
@@ -76,7 +84,7 @@ func draw_ribbon(t: float):
 	for i in 13:
 		var f := i/12.0
 		var angle := angle_at(lerpf(first,last,f))
-		var color: Color = COLORS[index]
+		var color: Color = Color("ff6745") if enemy else COLORS[index]
 		color.a = 0.94 * sqrt(f) * (1.0-smoothstep(finish,finish+0.11,t))
 		mesh.surface_set_color(color)
 		mesh.surface_add_vertex(shoulder(angle)+direction(angle)*(ARM_LENGTH+BLADE_LENGTH))

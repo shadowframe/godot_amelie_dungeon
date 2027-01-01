@@ -9,6 +9,7 @@ var camera_lead := Vector3.ZERO
 var hud
 var gate
 var chest
+const ORC_SWING_TIME := 1.14
 var enemies := []
 var drops := []
 var hearts := 5
@@ -140,8 +141,13 @@ func _ready():
 	trail=sector(hero,1.5,55,Color(1,0.86,0.37,0.5))
 	for p in [Vector3(0,0,-9),Vector3(-1,0,-19),Vector3(1,0,-21)]:
 		var n=actor("character-orc",p)
-		weapon(n,"weapon-sword")
-		enemies.append({body=n,hp=4,wind=0.0,cool=0.0,flash=0.0,zone=sector(n,1.55,55,Color(1,0.08,0.03,0.65))})
+		var pose=preload("res://attack_pose.gd").new()
+		pose.weapon=weapon(n,"weapon-sword")
+		pose.weapon.get_parent().get_parent().add_child(pose)
+		var cut=preload("res://sword_swing.gd").new()
+		cut.setup(n,true)
+		enemies.append({body=n,hp=4,elapsed=0.0,cool=0.0,flash=0.0,pose=pose,cut=cut,
+			hit=false,zone=sector(n,1.55,55,Color(1,0.08,0.03,0.65))})
 	var sun=DirectionalLight3D.new()
 	add_child(sun)
 	sun.rotation_degrees=Vector3(-55,-35,0)
@@ -266,11 +272,6 @@ func clear_path(a,b):
 func face(n,v):
 	n.rotation.y=atan2(v.x,v.z)
 
-func swing(n,seconds):
-	var anim=n.get_meta("anim")
-	anim.stop()
-	anim.play("attack-melee-right",0.04,anim.get_animation("attack-melee-right").length/seconds)
-
 func action(id):
 	if mode!="": return
 	match id:
@@ -387,13 +388,14 @@ func enemy_tick(e,dt):
 	if e.flash>0:
 		e.flash-=dt
 		if e.flash<=0: flash(n,false)
-	if e.wind>0:
-		e.wind-=dt
-		if e.wind<=0:
-			e.zone.hide()
-			swing(n,0.35)
-			e.cool=1.1
-			if dist<=1.55 and n.basis.z.dot(v.normalized())>0.57 and immunity<=0 and hero.get_child(0).position.y<0.45 and clear_path(n.position,hero.position):
+	if e.pose.swing != null:
+		e.elapsed+=dt
+		e.cut.update(e.elapsed,ORC_SWING_TIME)
+		e.zone.visible=e.elapsed<e.cut.start
+		if not e.hit and immunity<=0 and hero.get_child(0).position.y<0.45:
+			var local=n.basis.inverse()*v
+			if dist<=1.55 and local.z>=dist*cos(deg_to_rad(55)) and e.cut.connects(local,e.elapsed,dt) and clear_path(n.position,hero.position):
+				e.hit=true
 				hearts-=1
 				hud.queue_redraw()
 				immunity=0.8
@@ -401,8 +403,11 @@ func enemy_tick(e,dt):
 				if hearts==0:
 					hero.get_meta("anim").play("die")
 					hud.menu("lost")
+		if e.elapsed>=ORC_SWING_TIME:
+			e.pose.swing=null
+			e.pose.weapon.rotation=Vector3(1.1,0,0)
+			e.cool=0.66
 		return
-	if e.cool>0.73: return
 	if dist<5.4 and clear_path(n.position,hero.position):
 		face(n,v)
 		if dist>1.02:
@@ -411,7 +416,12 @@ func enemy_tick(e,dt):
 			return
 		elif e.cool<=0:
 			e.zone.show()
-			e.wind=0.7
+			e.elapsed=0.0
+			e.hit=false
+			e.cut.begin(1)
+			e.pose.swing=e.cut
+			anim.play("holding-right",0.08)
+			return
 	if anim.current_animation!="idle": anim.play("idle",0.1)
 
 func collect(dt):
