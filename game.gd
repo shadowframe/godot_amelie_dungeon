@@ -3,6 +3,9 @@ extends Node3D
 var tiles := {}
 var hero: Node3D
 var cam := Camera3D.new()
+const CAMERA_OFFSET := Vector3(3.6, 11.6, 10.0)
+var camera_anchor := Vector3.ZERO
+var camera_lead := Vector3.ZERO
 var hud
 var gate
 var chest
@@ -103,10 +106,11 @@ func _ready():
 	env.ambient_light_energy=0.32
 	cam.environment=env
 	add_child(cam)
-	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
-	cam.size=7.6
-	cam.position=hero.position+Vector3(0,10,7)
-	cam.look_at(hero.position)
+	cam.projection=Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov=36.0
+	camera_anchor=hero.position
+	cam.position=camera_anchor+CAMERA_OFFSET
+	cam.look_at(camera_anchor)
 	hud=preload("res://hud.gd").new()
 	add_child(hud)
 	hud.setup(self)
@@ -350,6 +354,7 @@ func _physics_process(dt):
 		input+=Vector2(int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_RIGHT))-int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_LEFT)),int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_DOWN))-int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_UP)))
 	input+=Vector2(int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var v=Vector3(input.x,0,input.y).limit_length()
+	var previous_position=hero.position
 	move(hero,v*dt*(1.55 if attack_time>0 else 3.8))
 	if attack_time>0: combat(dt)
 	else:
@@ -357,5 +362,13 @@ func _physics_process(dt):
 		hero.get_meta("anim").play("sprint" if v.length()>0.8 else ("walk" if v.length()>0.01 else "idle"),0.1)
 	for e in enemies: enemy_tick(e,dt)
 	if mode=="": collect(dt)
-	cam.position=cam.position.lerp(hero.position+Vector3(0,10,7),dt*8)
+	follow_camera(dt, (hero.position-previous_position)/dt)
 	hud.queue_redraw()
+
+func follow_camera(dt: float, velocity: Vector3):
+	# Follow actual displacement so walls and changes of facing do not pull the view.
+	var target_lead := velocity.limit_length(3.8) * 0.39
+	var response := 3.2 if target_lead.is_zero_approx() else 4.8
+	camera_lead = camera_lead.lerp(target_lead, 1.0-exp(-response*dt))
+	camera_anchor = camera_anchor.lerp(hero.position, 1.0-exp(-10.0*dt))
+	cam.position = camera_anchor + camera_lead + CAMERA_OFFSET
