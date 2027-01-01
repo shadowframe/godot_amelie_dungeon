@@ -1,0 +1,355 @@
+extends Node3D
+
+var tiles := {}
+var hero: Node3D
+var cam := Camera3D.new()
+var hud
+var gate
+var chest
+var enemies := []
+var drops := []
+var hearts := 5
+var coins := 0
+var drinks := 0
+var unlocked := false
+var spear := false
+var key := false
+var opened := false
+var elapsed := 0.0
+var immunity := 0.0
+var attack_time := 0.0
+var duration := 0.0
+var combo := 0
+var grace := 0.0
+var queued := false
+var struck := []
+var notice := ""
+var timeout := 0.0
+var mode := "start"
+var stick := Vector2.ZERO
+var trail
+var blade
+var shaft
+
+func model(id, pos, factor=1.0, parent=self):
+	var n = load("res://assets/"+id+".glb").instantiate()
+	parent.add_child(n)
+	n.position = pos
+	n.scale = Vector3.ONE * factor
+	return n
+
+func room(x1,x2,z1,z2):
+	for x in range(x1,x2+1):
+		for z in range(z1,z2+1):
+			tiles[Vector3i(x,0,z)] = true
+
+func _ready():
+	room(-4,4,-3,3)
+	room(5,8,-1,1)
+	room(-1,1,-6,-4)
+	room(-4,4,-13,-7)
+	room(-1,1,-16,-14)
+	room(-4,4,-23,-17)
+	var walls = {}
+	for p in tiles:
+		model("floor-detail" if abs(p.x*7+p.z*11)%13==1 else "floor",Vector3(p))
+		for x in range(-1,2):
+			for z in range(-1,2):
+				var at = p+Vector3i(x,0,z)
+				if not tiles.has(at): walls[at]=true
+	for p in walls:
+		var w = model("wall",Vector3(p))
+		w.scale.y = 0.38 if tiles.has(p+Vector3i.FORWARD) else 1.45
+		if tiles.has(p+Vector3i.BACK) and abs(p.x)==3:
+			model("banner",Vector3(p)+Vector3.UP*0.32).rotation.y=PI
+	for z in [0,-10,-20]:
+		for side in [-1,1]:
+			model("column",Vector3(side*4,0,z-3),1.45)
+			model("barrel",Vector3(side*4,0,z+2),1.4)
+			model("pot",Vector3(side*3.35,0,z+2.25),1.2)
+			var lamp = OmniLight3D.new()
+			add_child(lamp)
+			lamp.position=Vector3(side*3,1.4,z-2)
+			lamp.light_color=Color("ffad54")
+			lamp.omni_range=4
+			lamp.light_energy=2
+	gate=model("gate",Vector3(5,0,0),3.7)
+	gate.rotation.y=PI/2
+	model("stairs",Vector3(7.7,0,0),2).rotation.y=PI/2
+	chest=model("chest",Vector3(2,0,-12),2)
+	for p in [Vector3(2,0,0),Vector3(3,0,0),Vector3(0,0,-3),Vector3(0,0,-5),Vector3(0,0,-14),Vector3(0,0,-16),Vector3(-3,0,-21)]:
+		drop("coin",p)
+	drop("potion",Vector3(-3,0,-11))
+	drop("key",Vector3(0,0,-22))
+	hero=actor("character-female-b",Vector3(0,0,1))
+	hero.rotation.y=PI
+	blade=weapon(hero,"weapon-sword")
+	shaft=weapon(hero,"weapon-spear")
+	shaft.visible=false
+	trail=sector(hero,1.5,55,Color(1,0.86,0.37,0.5))
+	for p in [Vector3(0,0,-9),Vector3(-1,0,-19),Vector3(1,0,-21)]:
+		var n=actor("character-orc",p)
+		weapon(n,"weapon-sword")
+		enemies.append({body=n,hp=4,wind=0.0,cool=0.0,flash=0.0,zone=sector(n,1.55,55,Color(1,0.08,0.03,0.65))})
+	var sun=DirectionalLight3D.new()
+	add_child(sun)
+	sun.rotation_degrees=Vector3(-55,-35,0)
+	sun.shadow_enabled=true
+	sun.light_energy=1.15
+	var env=Environment.new()
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("d4d8ff")
+	env.ambient_light_energy=0.6
+	cam.environment=env
+	add_child(cam)
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	cam.size=8.6
+	cam.position=hero.position+Vector3(0,10,7)
+	cam.look_at(hero.position)
+	hud=preload("res://hud.gd").new()
+	add_child(hud)
+	hud.setup(self)
+
+func actor(id,pos):
+	var n=Node3D.new()
+	add_child(n)
+	n.position=pos
+	var skin=model(id,Vector3.ZERO,2.25,n)
+	var player=skin.get_node("AnimationPlayer")
+	n.set_meta("anim",player)
+	for clip in ["idle","walk","sprint"]:
+		player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
+	player.play("idle")
+	return n
+
+func weapon(n,id):
+	var bone=BoneAttachment3D.new()
+	n.find_children("*","Skeleton3D",true,false)[0].add_child(bone)
+	bone.bone_name="arm-right"
+	var w=model(id,Vector3(-0.2,0,0),1.45,bone)
+	w.rotation.x=1.1
+	return w
+
+func sector(parent,r,a,color):
+	var st=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(-a,a,5):
+		st.add_vertex(Vector3.ZERO)
+		for j in [i,i+5]:
+			st.add_vertex(Vector3.BACK.rotated(Vector3.UP,deg_to_rad(j))*r)
+	var m=MeshInstance3D.new()
+	m.mesh=st.commit()
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color=color
+	m.material_override=mat
+	parent.add_child(m)
+	m.position.y=0.07
+	m.hide()
+	return m
+
+func drop(id,pos):
+	drops.append(model(id,pos,1.35 if id=="key" else 0.85))
+	drops.back().set_meta("item",id)
+
+func tell(msg):
+	notice=msg
+	timeout=2.2
+
+func free_at(p):
+	return tiles.has(Vector3i(p.round())) and (opened or p.x<4.8 or absf(p.z)>1.5)
+
+func move(n,v):
+	for step in [v*Vector3.RIGHT,v*Vector3.BACK]:
+		var p=n.position+step
+		var ok=true
+		for x in [-0.27,0.27]:
+			for z in [-0.27,0.27]:
+				if not free_at(p+Vector3(x,0,z)): ok=false
+		if ok: n.position=p
+
+func clear_path(a,b):
+	for i in range(1,9):
+		if not free_at(a.lerp(b,i/9.0)): return false
+	return true
+
+func face(n,v):
+	n.rotation.y=atan2(v.x,v.z)
+
+func swing(n,seconds):
+	var anim=n.get_meta("anim")
+	anim.stop()
+	anim.play("attack-melee-right",0.04,anim.get_animation("attack-melee-right").length/seconds)
+
+func action(id):
+	if mode!="": return
+	match id:
+		"swap":
+			if not unlocked: tell("Finde die Truhe in der Waffenkammer")
+			elif attack_time<=0:
+				spear=not spear
+				shaft.visible=spear
+				blade.visible=not spear
+				combo=0
+		"heal":
+			if drinks>0 and hearts<5:
+				hearts=mini(5,hearts+2)
+				drinks-=1
+			else: tell("Keine Tränke" if drinks==0 else "Herzen voll")
+		"hit":
+			if attack_time>0:
+				if attack_time<=0.15: queued=true
+				return
+			combo=1 if spear or grace<=0 else combo%3+1
+			duration=0.5 if spear else (0.55 if combo==3 else 0.36)
+			attack_time=duration
+			struck.clear()
+			var nearest=2.41 if spear else 1.51
+			var aim=hero.basis.z
+			for e in enemies:
+				var v=e.body.position-hero.position
+				if v.length()<nearest and hero.basis.z.dot(v.normalized())>=0.707 and clear_path(hero.position,e.body.position):
+					nearest=v.length()
+					aim=v
+			face(hero,aim)
+			swing(hero,duration)
+
+func combat(dt):
+	var t=duration-attack_time
+	var u=t/duration
+	var live=t>=(0.20 if combo==3 or spear else 0.12) and t<=(0.36 if combo==3 or spear else 0.22)
+	trail.visible=live
+	trail.position.y=0.45
+	trail.scale.x=0.14 if spear else 1.0
+	trail.scale.z=1.6 if spear else 1.0
+	var arc=lerpf(-1.3,1.3,smoothstep(0.13,0.76,u))
+	if combo==2: arc=-arc
+	if combo==3: arc*=1.35
+	var w=shaft if spear else blade
+	var reach=sin(u*PI)
+	var dir=Vector3.BACK.rotated(Vector3.UP,0 if spear else arc)
+	w.global_transform=Transform3D(hero.basis*Basis(Vector3.UP,0 if spear else arc)*Basis(Vector3.RIGHT,1.52),hero.position+Vector3.UP*0.55+hero.basis*dir*(0.38+reach*0.15)).scaled_local(Vector3.ONE*3.25)
+	if live:
+		if combo==3: move(hero,hero.basis.z*dt*1.8)
+		for e in enemies.duplicate():
+			var v=e.body.position-hero.position
+			var local=hero.basis.inverse()*v
+			var hit=local.z>=0 and local.z<=2.4 and absf(local.x)<0.31 if spear else v.length()<=1.5 and local.z>=v.length()*cos(deg_to_rad(80 if combo==3 else 55))
+			if hit and not struck.has(e.body) and clear_path(hero.position,e.body.position):
+				struck.append(e.body)
+				e.hp-=2 if spear or combo==3 else 1
+				move(e.body,v.normalized()*0.10)
+				flash(e.body,true)
+				e.flash=0.12
+				if e.hp<=0:
+					enemies.erase(e)
+					e.body.queue_free()
+	attack_time-=dt
+	if attack_time<=0:
+		w.transform=Transform3D(Basis(Vector3.RIGHT,1.1).scaled(Vector3.ONE*1.45),Vector3(-0.2,0,0))
+		trail.hide()
+		grace=0.6
+		if queued:
+			queued=false
+			action("hit")
+
+func flash(n,on):
+	for m in n.find_children("*","MeshInstance3D",true,false):
+		if m.get_parent() is Skeleton3D:
+			if on:
+				var mat=StandardMaterial3D.new()
+				mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.material_overlay=mat
+			else: m.material_overlay=null
+
+func enemy_tick(e,dt):
+	var n=e.body
+	var v=hero.position-n.position
+	var dist=v.length()
+	var anim=n.get_meta("anim")
+	e.cool-=dt
+	if e.flash>0:
+		e.flash-=dt
+		if e.flash<=0: flash(n,false)
+	if e.wind>0:
+		e.wind-=dt
+		if e.wind<=0:
+			e.zone.hide()
+			swing(n,0.35)
+			e.cool=1.1
+			if dist<=1.55 and n.basis.z.dot(v.normalized())>0.57 and immunity<=0 and clear_path(n.position,hero.position):
+				hearts-=1
+				immunity=0.8
+				flash(hero,true)
+				if hearts==0:
+					hero.get_meta("anim").play("die")
+					hud.menu("lost")
+		return
+	if e.cool>0.73: return
+	if dist<5.4 and clear_path(n.position,hero.position):
+		face(n,v)
+		if dist>1.02:
+			move(n,v.normalized()*dt*1.38)
+			anim.play("walk",0.1)
+			return
+		elif e.cool<=0:
+			e.zone.show()
+			e.wind=0.7
+	anim.play("idle",0.1)
+
+func collect():
+	var p=hero.position
+	for n in drops.duplicate():
+		n.rotation.y+=0.035
+		n.position.y=0.18+0.07*sin(elapsed*3+n.position.z)
+		if p.distance_to(n.position)>0.88: continue
+		match n.get_meta("item"):
+			"coin": coins+=1
+			"potion":
+				if drinks>=3: continue
+				drinks+=1
+			"key":
+				key=true
+				tell("Schlüssel gefunden · Zurück zum Tor!")
+		drops.erase(n)
+		n.queue_free()
+	if not unlocked and p.distance_to(chest.position)<1.17:
+		unlocked=true
+		drinks=mini(3,drinks+1)
+		chest.get_node("AnimationPlayer").play("open")
+		tell("Speer und Heiltrank gefunden!")
+	if not opened and p.distance_to(gate.position)<1.65:
+		if key:
+			key=false
+			opened=true
+			gate.get_node("AnimationPlayer").play("open")
+			tell("Tor geöffnet!")
+		else: tell("Finde den goldenen Schlüssel")
+	if opened and p.x>6.85: hud.menu("won")
+
+func _physics_process(dt):
+	if mode!="": return
+	elapsed+=dt
+	timeout-=dt
+	grace-=dt
+	if immunity>0:
+		immunity-=dt
+		if immunity<0.66: flash(hero,false)
+	var input=stick
+	for pad in Input.get_connected_joypads():
+		var axis=Vector2(Input.get_joy_axis(pad,JOY_AXIS_LEFT_X),Input.get_joy_axis(pad,JOY_AXIS_LEFT_Y))
+		if axis.length()>0.2: input+=axis.normalized()*(axis.length()-0.2)/0.8
+		input+=Vector2(int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_RIGHT))-int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_LEFT)),int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_DOWN))-int(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_UP)))
+	input+=Vector2(int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	var v=Vector3(input.x,0,input.y).limit_length()
+	move(hero,v*dt*(1.55 if attack_time>0 else 3.8))
+	if attack_time>0: combat(dt)
+	else:
+		if v.length()>0.01: face(hero,v)
+		hero.get_meta("anim").play("sprint" if v.length()>0.8 else ("walk" if v.length()>0.01 else "idle"),0.1)
+	for e in enemies: enemy_tick(e,dt)
+	if mode=="": collect()
+	cam.position=cam.position.lerp(hero.position+Vector3(0,10,7),dt*8)
+	hud.queue_redraw()

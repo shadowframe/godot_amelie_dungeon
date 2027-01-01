@@ -1,0 +1,39 @@
+name: Godot Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and Web templates
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/editor.zip
+          curl -fsSL --retry 3 "$base/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.zip
+          unzip -q /tmp/editor.zip -d /tmp
+          mv /tmp/Godot_v4.8-stable_linux.x86_64 /tmp/godot
+          unzip -jo /tmp/templates.zip 'templates/web*.zip' -d ~/.local/share/godot/export_templates/4.8.stable
+      - name: Export Web
+        run: |
+          mkdir -p build/web
+          /tmp/godot --headless --import
+          /tmp/godot --headless --export-release Web
+          test -s build/web/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: deploy
+        uses: actions/deploy-pages@v4
