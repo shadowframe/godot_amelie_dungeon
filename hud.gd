@@ -11,16 +11,47 @@ var finger=-1
 var origin=Vector2.ZERO
 var selected=0
 var config=ConfigFile.new()
+var show_fps := false
+var fps_label := Label.new()
+var fps_timer := Timer.new()
 
 func setup(g):
 	game=g
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	config.load("user://settings.cfg")
 	touch=config.get_value("input","touch",DisplayServer.is_touchscreen_available())
+	show_fps=config.get_value("display","fps",false)
+	fps_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	fps_label.size=Vector2(124,48)
+	fps_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	fps_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	fps_label.add_theme_font_size_override("font_size",23)
+	fps_label.add_theme_color_override("font_color",MINT)
+	var bg=StyleBoxFlat.new()
+	bg.bg_color=INK
+	bg.set_corner_radius_all(12)
+	fps_label.add_theme_stylebox_override("normal",bg)
+	add_child(fps_label)
+	resized.connect(position_fps)
+	position_fps()
+	add_child(fps_timer)
+	fps_timer.timeout.connect(update_fps)
 	menu("start")
+
+func position_fps():
+	fps_label.position=Vector2(edge(),102)
+
+func update_fps():
+	fps_label.text="%d FPS" % roundi(Engine.get_frames_per_second())
 
 func menu(id):
 	game.mode=id
+	fps_label.visible=show_fps and id==""
+	if fps_label.visible:
+		update_fps()
+		fps_timer.start(1.0)
+	else:
+		fps_timer.stop()
 	selected=0
 	finger=-1
 	game.stick=Vector2.ZERO
@@ -43,7 +74,7 @@ func entries():
 	match game.mode:
 		"won","lost": return ["Noch einmal"]
 		"bag": return ["Weiter","Waffe wechseln","Heiltrank trinken"]
-	return ["Spielen" if game.mode=="start" else "Weiter","Touch-Steuerung    "+("AN" if touch else "AUS"),"Steuerung" if game.mode=="start" else "Inventar"]
+	return ["Spielen" if game.mode=="start" else "Weiter","Touch-Steuerung    "+("AN" if touch else "AUS"),"FPS-Anzeige    "+("AN" if show_fps else "AUS"),"Steuerung" if game.mode=="start" else "Inventar"]
 
 const STICK_TRAVEL = 65.0
 
@@ -52,6 +83,8 @@ func edge() -> float:
 	return clampf(24.0 + (size.x - 960.0) * 0.26, 24.0, 98.0)
 
 func item(i):
+	if game.mode in ["start","pause"]:
+		return Rect2(size/2+Vector2(-216,-94+i*74),Vector2(432,66))
 	return Rect2(size/2+Vector2(-216,-20+i*74),Vector2(432,66))
 
 func top_button(i):
@@ -87,8 +120,7 @@ func _draw():
 		elif game.mode in ["won","lost"]:
 			label("%d Münzen   ·   %d:%02d" % [game.coins,int(game.elapsed/60),int(game.elapsed)%60],c-Vector2(0,90),28)
 		else:
-			label("D A S   V E R S I E G E L T E   T O R",c-Vector2(0,140),21,MINT)
-			label("Finde den Schlüssel und erreiche die Treppe.",c-Vector2(0,73),23)
+			label("D A S   V E R S I E G E L T E   T O R",c-Vector2(0,138),21,MINT)
 		var options=entries()
 		for i in options.size():
 			panel(item(i),GOLD if selected==i else Color("34324c"))
@@ -140,9 +172,13 @@ func choose():
 		var id="swap" if selected==1 else "heal"
 		menu("")
 		game.action(id)
-	elif selected==1:
-		touch=not touch
-		config.set_value("input","touch",touch)
+	elif selected in [1,2]:
+		if selected==1:
+			touch=not touch
+			config.set_value("input","touch",touch)
+		else:
+			show_fps=not show_fps
+			config.set_value("display","fps",show_fps)
 		config.save("user://settings.cfg")
 		queue_redraw()
 	else: menu("help" if game.mode=="start" else "bag")
