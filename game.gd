@@ -32,6 +32,9 @@ var mode := "start"
 var stick := Vector2.ZERO
 const JUMP_DURATION := 0.72
 var air_time := 0.0
+var jump_attack := false
+var impact_time := 0.0
+var attack_pose = preload("res://attack_pose.gd").new()
 var trail
 var blade
 var shaft
@@ -130,6 +133,8 @@ func _ready():
 	blade=weapon(hero,"weapon-sword")
 	shaft=weapon(hero,"weapon-spear")
 	shaft.visible=false
+	attack_pose.resting_spear=shaft
+	shaft.get_parent().get_parent().add_child(attack_pose)
 	trail=sector(hero,1.5,55,Color(1,0.86,0.37,0.5))
 	for p in [Vector3(0,0,-9),Vector3(-1,0,-19),Vector3(1,0,-21)]:
 		var n=actor("character-orc",p)
@@ -279,12 +284,17 @@ func action(id):
 				hud.queue_redraw()
 			else: tell("Keine Tränke" if drinks==0 else "Herzen voll")
 		"hit":
-			if air_time>0: return
 			if attack_time>0:
+				if jump_attack: return
 				if attack_time<=0.15: queued=true
 				return
-			combo=1 if spear or grace<=0 else combo%3+1
+			jump_attack=air_time>0
+			combo=1 if jump_attack or spear or grace<=0 else combo%3+1
 			duration=0.5 if spear else (0.55 if combo==3 else 0.36)
+			impact_time=0.22 if spear else 0.12
+			if jump_attack:
+				impact_time=maxf(0.12,air_time-0.04)
+				duration=impact_time+0.24
 			attack_time=duration
 			struck.clear()
 			var nearest=2.41 if spear else 1.51
@@ -295,23 +305,31 @@ func action(id):
 					nearest=v.length()
 					aim=v
 			face(hero,aim)
-			swing(hero,duration)
+			if not jump_attack:
+				if spear: hero.get_meta("anim").play("holding-right",0.08)
+				else: swing(hero,duration)
 
 func combat(dt):
 	var t=duration-attack_time
 	var u=t/duration
-	var live=t>=(0.20 if combo==3 or spear else 0.12) and t<=(0.36 if combo==3 or spear else 0.22)
+	var live=t>=impact_time and t<=impact_time+0.09
+	if not jump_attack and not spear:
+		live=t>=0.20 and t<=0.36 if combo==3 else t>=0.12 and t<=0.22
+	var height: float=hero.get_child(0).position.y
 	trail.visible=live
-	trail.position.y=0.45
-	trail.scale.x=0.14 if spear else 1.0
+	trail.position.y=0.45+height
+	trail.scale.x=0.09 if spear else 1.0
 	trail.scale.z=1.6 if spear else 1.0
-	var arc=lerpf(-1.3,1.3,smoothstep(0.13,0.76,u))
-	if combo==2: arc=-arc
-	if combo==3: arc*=1.35
 	var w=shaft if spear else blade
-	var reach=sin(u*PI)
-	var dir=Vector3.BACK.rotated(Vector3.UP,0 if spear else arc)
-	w.global_transform=Transform3D(hero.basis*Basis(Vector3.UP,0 if spear else arc)*Basis(Vector3.RIGHT,1.52),hero.position+Vector3.UP*0.55+hero.basis*dir*(0.38+reach*0.15)).scaled_local(Vector3.ONE*3.25)
+	if spear or jump_attack:
+		attack_pose.pose(w,spear,jump_attack,t,impact_time,duration,height)
+	else:
+		var arc=lerpf(-1.3,1.3,smoothstep(0.13,0.76,u))
+		if combo==2: arc=-arc
+		if combo==3: arc*=1.35
+		var reach=sin(u*PI)
+		var dir=Vector3.BACK.rotated(Vector3.UP,arc)
+		w.global_transform=Transform3D(hero.basis*Basis(Vector3.UP,arc)*Basis(Vector3.RIGHT,1.52),hero.position+Vector3.UP*0.55+hero.basis*dir*(0.38+reach*0.15)).scaled_local(Vector3.ONE*3.25)
 	if live:
 		if combo==3: move(hero,hero.basis.z*dt*1.8)
 		for e in enemies.duplicate():
@@ -320,7 +338,7 @@ func combat(dt):
 			var hit=local.z>=0 and local.z<=2.4 and absf(local.x)<0.31 if spear else v.length()<=1.5 and local.z>=v.length()*cos(deg_to_rad(80 if combo==3 else 55))
 			if hit and not struck.has(e.body) and clear_path(hero.position,e.body.position):
 				struck.append(e.body)
-				e.hp-=2 if spear or combo==3 else 1
+				e.hp-=2 if jump_attack or spear or combo==3 else 1
 				move(e.body,v.normalized()*0.10)
 				flash(e.body,true)
 				e.flash=0.12
@@ -329,9 +347,11 @@ func combat(dt):
 					e.body.queue_free()
 	attack_time-=dt
 	if attack_time<=0:
+		attack_pose.weight=0.0
 		w.transform=Transform3D(Basis(Vector3.RIGHT,1.1).scaled(Vector3.ONE*1.45),Vector3(-0.2,0,0))
 		trail.hide()
-		grace=0.6
+		grace=0.0 if jump_attack else 0.6
+		jump_attack=false
 		if queued:
 			queued=false
 			action("hit")
@@ -436,7 +456,7 @@ func _physics_process(dt):
 	input+=Vector2(int(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-int(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),int(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))-int(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var v=screen_movement(input)
 	var previous_position=hero.position
-	move(hero,v*dt*(1.55 if attack_time>0 else (5.7 if running else 3.8)))
+	move(hero,v*dt*(1.55 if attack_time>0 and air_time<=0 else (5.7 if running else 3.8)))
 	if attack_time>0: combat(dt)
 	else:
 		if v.length()>0.01: face(hero,v)

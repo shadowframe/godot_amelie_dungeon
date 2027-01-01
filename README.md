@@ -29,6 +29,7 @@ Gehe nach Norden und öffne die Truhe rechts in der Waffenkammer durch Annähern
 | Rennen | Shift halten | A halten | Stick ganz ziehen |
 | Springen | J | B | Sprung |
 | Angriff | Linksklick / Leertaste | X | Waffensymbol |
+| Sprungangriff | Im Sprung klicken oder Leertaste drücken | B, dann in der Luft X | Sprung, dann Waffensymbol |
 | Waffenwechsel | Q | RB | Waffe |
 | Heilen | E | Y | Trank |
 | Inventar und Pause | I / Esc | Start | Inventar |
@@ -37,7 +38,7 @@ Gehe nach Norden und öffne die Truhe rechts in der Waffenkammer durch Annähern
 
 Mit B oder Esc gehst du im Menü zurück. Die Runde bleibt beim Wechsel vom Inventar ins Hauptmenü erhalten. Im Start- und Hauptmenü lässt sich die Touch-Steuerung separat ein- und ausschalten. Die Einstellung wird lokal gespeichert. Im Querformat spielen. Bei Gamepads im Browser zuerst ins Spiel klicken und eine Controller-Taste drücken. Der Browser muss das Gerät als Gamepad erkennen.
 
-Jeder Tastendruck löst einen Angriff aus. Für die Schwertkombo im Takt der Hiebe dreimal drücken. Der Speer trifft mehrere Gegner hintereinander. Rote Flächen kündigen Orkangriffe an. Ein Trank heilt zwei Herzen. Das Inventar pausiert die Runde.
+Jeder Tastendruck löst einen Angriff aus. Für die Schwertkombo im Takt der Hiebe dreimal drücken. Der Speer trifft mehrere Gegner hintereinander. Ein Sprungangriff trifft kurz vor oder bei der Landung und verursacht mit beiden Waffen zwei Schaden pro Ziel. Pro Sprung ist ein Angriff möglich. Rote Flächen kündigen Orkangriffe an. Ein Trank heilt zwei Herzen. Das Inventar pausiert die Runde.
 
 ## GitHub Pages
 

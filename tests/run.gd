@@ -49,7 +49,27 @@ func run():
 	if not check(game.mode=="" and game.hero.get_child(0).position.y>0.8,"B jumps"): return
 	travel(Vector2.ZERO,30)
 	if not check(game.hero.get_child(0).position.y==0,"Landing"): return
-	button.button_index=JOY_BUTTON_X
+	# Use the first orc as a stationary target for early and late air attacks.
+	var target=game.enemies[0]
+	var spawn=target.body.position
+	game.unlocked=true
+	for delay in [3,42]:
+		target.body.position=game.hero.position+game.hero.basis.z*(2.25 if game.spear else 1.1)
+		target.cool=4.0
+		button.button_index=JOY_BUTTON_B
+		game.hud._input(button)
+		travel(Vector2.ZERO,delay)
+		button.button_index=JOY_BUTTON_X
+		game.hud._input(button)
+		if not check(game.jump_attack,"Air attack on X"): return
+		game.hud._input(button)
+		travel(Vector2.ZERO,64)
+		if not check(target.hp==2 and game.attack_time<=0 and not game.jump_attack,"Single landing hit"): return
+		target.hp=4
+		game.action("swap")
+	game.unlocked=false
+	target.body.position=spawn
+	target.cool=0.0
 	travel(Vector2.UP,125)
 	if not check(game.coins==2,"Gamepad start and corridor"): return
 	for i in 3:

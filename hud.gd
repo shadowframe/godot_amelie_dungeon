@@ -118,7 +118,7 @@ func _draw():
 				label(["1,5 m  ·  1/1/2 LP","2,4 m  ·  2 LP"][i],p+Vector2(35,16),20)
 			label(stats()+(" · Schlüssel" if game.key else ""),c-Vector2(0,46),21,MINT)
 		elif game.mode=="help":
-			var lines=["Bewegen     WASD / Pfeile / linker Stick / D-Pad","Rennen     Shift / A halten / Touch-Stick ganz ziehen","Angriff     Klick / Leertaste / X     •     Sprung     J / B","Waffe     Q / RB      •      Trank     E / Y","Inventar     I / Esc / Start     •     dort zum Hauptmenü","Dreimal tippen für die Schwertkombo","Zum Schließen tippen oder Enter / A drücken"]
+			var lines=["Bewegen     WASD / Pfeile / linker Stick / D-Pad","Rennen     Shift / A halten / Touch-Stick ganz ziehen","Angriff     Klick / Leertaste / X     •     Sprung     J / B","Waffe     Q / RB      •      Trank     E / Y","Inventar     I / Esc / Start     •     dort zum Hauptmenü","Schwertkombo   3× X     •     Sprungangriff   B, dann X","Zum Schließen tippen oder Enter / A drücken"]
 			for i in lines.size(): label(lines[i],c+Vector2(0,-129+53*i),22,MINT if i==6 else WHITE)
 			return
 		elif game.mode in ["won","lost"]:
